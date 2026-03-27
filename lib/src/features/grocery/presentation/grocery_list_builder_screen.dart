@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +9,9 @@ import '../../../core/widgets/gradient_header.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../application/grocery_providers.dart';
 import '../domain/grocery_models.dart';
+import '../domain/price_search_models.dart';
+import 'philippines_price_search_screen.dart';
+import '../../groups/application/group_providers.dart';
 
 class GroceryListBuilderScreen extends ConsumerStatefulWidget {
   const GroceryListBuilderScreen({super.key});
@@ -26,6 +30,7 @@ class _GroceryListBuilderScreenState
   int _rowSeed = 0;
   DateTime? _plannedDate;
   String? _plannedStoreId;
+  String? _selectedHouseholdGroupId;
   bool _isSaving = false;
 
   @override
@@ -43,6 +48,11 @@ class _GroceryListBuilderScreenState
   @override
   Widget build(BuildContext context) {
     final catalog = ref.watch(groceryCatalogProvider);
+    final comparisons =
+        ref.watch(groceryComparisonProvider).asData?.value ??
+        const <PriceComparisonSummary>[];
+    final sharedHouseholds =
+        ref.watch(groupSummariesProvider).asData?.value ?? const [];
 
     return Scaffold(
       appBar: AppBar(title: const Text('Build grocery list')),
@@ -116,6 +126,38 @@ class _GroceryListBuilderScreenState
                               onChanged: (value) =>
                                   setState(() => _plannedStoreId = value),
                             ),
+                            if (sharedHouseholds.isNotEmpty) ...[
+                              const SizedBox(height: 12),
+                              DropdownButtonFormField<String>(
+                                initialValue: _selectedHouseholdGroupId ?? '',
+                                decoration: const InputDecoration(
+                                  labelText: 'Share with household',
+                                  helperText:
+                                      'Optional. Keep it local or sync it with one online household.',
+                                ),
+                                items: [
+                                  const DropdownMenuItem<String>(
+                                    value: '',
+                                    child: Text('Local only'),
+                                  ),
+                                  for (final group in sharedHouseholds)
+                                    DropdownMenuItem<String>(
+                                      value: group.id,
+                                      child: Text(
+                                        group.isCloud
+                                            ? '${group.name} | Online'
+                                            : group.name,
+                                      ),
+                                    ),
+                                ],
+                                onChanged: (value) => setState(() {
+                                  _selectedHouseholdGroupId =
+                                      value == null || value.isEmpty
+                                      ? null
+                                      : value;
+                                }),
+                              ),
+                            ],
                             const SizedBox(height: 12),
                             InkWell(
                               onTap: _pickDate,
@@ -151,6 +193,7 @@ class _GroceryListBuilderScreenState
                         items: data.items,
                         stores: data.stores,
                         onChanged: (row) => _rows[index] = row,
+                        onSearchRange: () => _pickPriceRangeForRow(index),
                         onDelete: _rows.length == 1
                             ? null
                             : () => setState(() => _rows.removeAt(index)),
@@ -168,7 +211,13 @@ class _GroceryListBuilderScreenState
                     ),
                     const SizedBox(height: 24),
                     FilledButton(
-                      onPressed: _isSaving ? null : _save,
+                      onPressed: _isSaving
+                          ? null
+                          : () => _save(data, {
+                              for (final comparison in comparisons)
+                                comparison.catalogItemId ?? comparison.itemId:
+                                    comparison,
+                            }),
                       child: Text(
                         _isSaving ? 'Saving...' : 'Save grocery list',
                       ),
@@ -195,7 +244,10 @@ class _GroceryListBuilderScreenState
     }
   }
 
-  Future<void> _save() async {
+  Future<void> _save(
+    GroceryCatalogData catalog,
+    Map<String, PriceComparisonSummary> comparisonMap,
+  ) async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
@@ -222,15 +274,31 @@ class _GroceryListBuilderScreenState
             title: _titleController.text,
             plannedDate: _plannedDate,
             plannedStoreId: _plannedStoreId,
+            householdGroupId: _selectedHouseholdGroupId,
             items: [
               for (final row in _rows)
-                GroceryListDraftItem(
-                  itemId: row.itemId!,
-                  quantity: row.quantity!,
-                  unit: row.unit,
-                  preferredStoreId: row.preferredStoreId,
-                  notes: row.notes,
-                ),
+                if (catalog.items.any((item) => item.id == row.itemId))
+                  GroceryListDraftItem(
+                    itemId: row.itemId!,
+                    quantity: row.quantity!,
+                    unit: row.unit,
+                    preferredStoreId: row.preferredStoreId,
+                    preferredStoreName: catalog.stores
+                        .where((store) => store.id == row.preferredStoreId)
+                        .map((store) => store.name)
+                        .firstOrNull,
+                    itemName: catalog.items
+                        .firstWhere((item) => item.id == row.itemId)
+                        .name,
+                    brand: catalog.items
+                        .firstWhere((item) => item.id == row.itemId)
+                        .brand,
+                    category: catalog.items
+                        .firstWhere((item) => item.id == row.itemId)
+                        .category,
+                    plannedPrice: comparisonMap[row.itemId!]?.latestPrice,
+                    notes: row.notes,
+                  ),
             ],
           );
       if (mounted) {
@@ -249,6 +317,56 @@ class _GroceryListBuilderScreenState
     }
   }
 
+  Future<void> _pickPriceRangeForRow(int index) async {
+    final draft = _rows[index];
+    final result = await Navigator.of(context).push<PriceSearchSelection>(
+      MaterialPageRoute(
+        builder: (context) => PhilippinesPriceSearchScreen(
+          selectionMode: true,
+          initialQuery: draft.notes?.trim().isNotEmpty == true
+              ? draft.notes!
+              : '',
+        ),
+      ),
+    );
+    if (result == null || !mounted) {
+      return;
+    }
+
+    final itemId = await ref
+        .read(groceryRepositoryProvider)
+        .ensureCatalogItem(
+          name: result.productName,
+          brand: result.brand,
+          category: result.category,
+          defaultQuantity: result.quantityValue,
+          defaultUnit: result.quantityUnit,
+        );
+    String? storeId;
+    if ((result.storeName ?? '').trim().isNotEmpty) {
+      storeId = await ref
+          .read(groceryRepositoryProvider)
+          .ensureStore(name: result.storeName!.trim());
+    }
+    if (!mounted) {
+      return;
+    }
+
+    setState(() {
+      _rows[index] = draft.copyWith(
+        itemId: itemId,
+        quantity: result.quantityValue,
+        unit: result.quantityUnit,
+        preferredStoreId: storeId ?? draft.preferredStoreId,
+        notes: result.rangeHint ?? draft.notes,
+      );
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Range loaded into this row.')),
+    );
+  }
+
   _DraftRow _newDraftRow() {
     final rowId = 'draft-row-${_rowSeed++}';
     return _DraftRow(rowId: rowId, quantity: 1, unit: 'pc');
@@ -262,6 +380,7 @@ class _DraftRowEditor extends StatefulWidget {
     required this.items,
     required this.stores,
     required this.onChanged,
+    required this.onSearchRange,
     this.onDelete,
   });
 
@@ -269,6 +388,7 @@ class _DraftRowEditor extends StatefulWidget {
   final List<GroceryCatalogItem> items;
   final List<StoreOption> stores;
   final ValueChanged<_DraftRow> onChanged;
+  final VoidCallback onSearchRange;
   final VoidCallback? onDelete;
 
   @override
@@ -291,6 +411,23 @@ class _DraftRowEditorState extends State<_DraftRowEditor> {
   }
 
   @override
+  void didUpdateWidget(covariant _DraftRowEditor oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final quantityText = widget.row.quantity?.toString() ?? '1';
+    if (_quantityController.text != quantityText) {
+      _quantityController.text = quantityText;
+    }
+    final unitText = widget.row.unit ?? 'pc';
+    if (_unitController.text != unitText) {
+      _unitController.text = unitText;
+    }
+    final notesText = widget.row.notes ?? '';
+    if (_notesController.text != notesText) {
+      _notesController.text = notesText;
+    }
+  }
+
+  @override
   void dispose() {
     _quantityController.dispose();
     _unitController.dispose();
@@ -306,6 +443,7 @@ class _DraftRowEditorState extends State<_DraftRowEditor> {
         child: Column(
           children: [
             DropdownButtonFormField<String>(
+              key: ValueKey('item-${widget.row.rowId}-${widget.row.itemId}'),
               initialValue: widget.row.itemId,
               decoration: const InputDecoration(labelText: 'Item'),
               items: [
@@ -321,6 +459,15 @@ class _DraftRowEditorState extends State<_DraftRowEditor> {
               ],
               onChanged: (value) =>
                   widget.onChanged(widget.row.copyWith(itemId: value)),
+            ),
+            const SizedBox(height: 12),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: widget.onSearchRange,
+                icon: const Icon(Icons.travel_explore_outlined),
+                label: const Text('Find PH range'),
+              ),
             ),
             const SizedBox(height: 12),
             LayoutBuilder(
@@ -383,6 +530,9 @@ class _DraftRowEditorState extends State<_DraftRowEditor> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              key: ValueKey(
+                'store-${widget.row.rowId}-${widget.row.preferredStoreId}',
+              ),
               initialValue: widget.row.preferredStoreId,
               decoration: const InputDecoration(labelText: 'Preferred store'),
               items: [

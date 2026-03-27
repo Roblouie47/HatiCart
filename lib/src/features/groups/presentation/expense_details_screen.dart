@@ -8,8 +8,9 @@ import '../../../core/widgets/empty_state_card.dart';
 import '../../../core/widgets/gradient_header.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../application/group_providers.dart';
+import '../domain/group_models.dart';
 
-class ExpenseDetailsScreen extends ConsumerWidget {
+class ExpenseDetailsScreen extends ConsumerStatefulWidget {
   const ExpenseDetailsScreen({
     super.key,
     required this.groupId,
@@ -20,8 +21,18 @@ class ExpenseDetailsScreen extends ConsumerWidget {
   final String expenseId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final details = ref.watch(expenseDetailProvider(expenseId));
+  ConsumerState<ExpenseDetailsScreen> createState() =>
+      _ExpenseDetailsScreenState();
+}
+
+class _ExpenseDetailsScreenState extends ConsumerState<ExpenseDetailsScreen> {
+  final Set<String> _settlingSplitIds = <String>{};
+
+  @override
+  Widget build(BuildContext context) {
+    final details = ref.watch(expenseDetailProvider(widget.expenseId));
+    final payments = ref.watch(expensePaymentHistoryProvider(widget.expenseId));
+    final editor = ref.watch(groupEditorProvider(widget.groupId));
 
     return Scaffold(
       appBar: AppBar(title: const Text('Expense details')),
@@ -36,8 +47,7 @@ class ExpenseDetailsScreen extends ConsumerWidget {
                 EmptyStateCard(
                   icon: Icons.receipt_long_outlined,
                   title: 'Expense not found',
-                  message:
-                      'This expense may have been deleted or is unavailable.',
+                  message: 'This expense is no longer available.',
                 ),
               ],
             );
@@ -69,7 +79,7 @@ class ExpenseDetailsScreen extends ConsumerWidget {
                           ),
                           _InfoChip(
                             label:
-                                'Outstanding ${AppFormatters.currency(data.expense.outstandingAmount)}',
+                                'Open ${AppFormatters.currency(data.expense.outstandingAmount)}',
                           ),
                         ],
                       ),
@@ -93,8 +103,7 @@ class ExpenseDetailsScreen extends ConsumerWidget {
               const SizedBox(height: 24),
               const SectionHeading(
                 title: 'Split breakdown',
-                subtitle:
-                    'Mark balances as paid once a member settles their share.',
+                subtitle: 'Settle a share once someone has paid their part.',
               ),
               for (final split in data.splits)
                 Card(
@@ -103,36 +112,156 @@ class ExpenseDetailsScreen extends ConsumerWidget {
                     contentPadding: const EdgeInsets.all(16),
                     title: Text(split.memberName),
                     subtitle: Text(
-                      split.percentage == null
-                          ? 'Share ${AppFormatters.currency(split.amountOwed)}'
-                          : 'Share ${AppFormatters.currency(split.amountOwed)} | ${AppFormatters.percent(split.percentage!)}',
+                      split.memberId == data.expense.payerMemberId
+                          ? 'Payer'
+                          : split.percentage == null
+                          ? 'Owes ${AppFormatters.currency(split.amountOwed)}'
+                          : 'Owes ${AppFormatters.currency(split.amountOwed)} | ${AppFormatters.percent(split.percentage!)}',
                     ),
-                    trailing:
-                        split.isSettled ||
-                            split.memberId == data.expense.payerMemberId
-                        ? const Chip(label: Text('Settled'))
-                        : FilledButton.tonal(
-                            onPressed: () async {
-                              await ref
-                                  .read(expenseRepositoryProvider)
-                                  .settleSplit(
-                                    groupId: groupId,
-                                    expenseId: expenseId,
-                                    splitId: split.id,
-                                    fromMemberId: split.memberId,
-                                    toMemberId: data.expense.payerMemberId,
-                                    amount: split.amountOwed,
-                                  );
-                            },
-                            child: const Text('Mark paid'),
-                          ),
+                    trailing: _buildTrailingAction(
+                      context: context,
+                      editorState: editor.asData?.value?.access,
+                      expense: data.expense,
+                      split: split,
+                    ),
                   ),
                 ),
+              const SizedBox(height: 24),
+              const SectionHeading(title: 'Settlement history'),
+              AsyncValueView(
+                value: payments,
+                data: (history) {
+                  if (history.isEmpty) {
+                    return const EmptyStateCard(
+                      icon: Icons.history_outlined,
+                      title: 'No settlements yet',
+                      message: 'Settled payments will appear here.',
+                    );
+                  }
+
+                  return Column(
+                    children: [
+                      for (final payment in history)
+                        Card(
+                          margin: const EdgeInsets.only(bottom: 10),
+                          child: ListTile(
+                            contentPadding: const EdgeInsets.all(16),
+                            leading: const Icon(Icons.history_outlined),
+                            title: Text(
+                              '${payment.fromMemberName} paid ${payment.toMemberName}',
+                            ),
+                            subtitle: Text(
+                              AppFormatters.dateTime(payment.paidAt),
+                            ),
+                            trailing: Text(
+                              AppFormatters.currency(payment.amount),
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                          ),
+                        ),
+                    ],
+                  );
+                },
+              ),
             ],
           );
         },
       ),
     );
+  }
+
+  Widget _buildTrailingAction({
+    required BuildContext context,
+    required GroupAccess? editorState,
+    required GroupExpenseView expense,
+    required ExpenseSplitView split,
+  }) {
+    final canEditSharedExpenses = editorState?.canEditSharedExpenses != false;
+    final isSettling = _settlingSplitIds.contains(split.id);
+
+    if (split.isSettled || split.memberId == expense.payerMemberId) {
+      return const Chip(label: Text('Settled'));
+    }
+
+    return FilledButton.tonal(
+      onPressed: !canEditSharedExpenses || isSettling
+          ? null
+          : () =>
+                _settleSplit(context: context, expense: expense, split: split),
+      child: Text(
+        !canEditSharedExpenses
+            ? 'Admins only'
+            : isSettling
+            ? 'Settling...'
+            : 'Settle',
+      ),
+    );
+  }
+
+  Future<void> _settleSplit({
+    required BuildContext context,
+    required GroupExpenseView expense,
+    required ExpenseSplitView split,
+  }) async {
+    final messenger = ScaffoldMessenger.of(context);
+
+    if (split.isSettled) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('This split is already settled.')),
+      );
+      return;
+    }
+    if (split.amountOwed <= 0) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('This split has no amount left to settle.'),
+        ),
+      );
+      return;
+    }
+    if (split.memberId.trim().isEmpty || expense.payerMemberId.trim().isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Missing settlement details.')),
+      );
+      return;
+    }
+
+    setState(() => _settlingSplitIds.add(split.id));
+    try {
+      await ref
+          .read(expenseRepositoryProvider)
+          .settleSplit(
+            groupId: widget.groupId,
+            expenseId: widget.expenseId,
+            splitId: split.id,
+            fromMemberId: split.memberId,
+            toMemberId: expense.payerMemberId,
+            amount: split.amountOwed,
+          );
+      ref.invalidate(expenseDetailProvider(widget.expenseId));
+      ref.invalidate(expensePaymentHistoryProvider(widget.expenseId));
+      ref.invalidate(groupBalancesProvider(widget.groupId));
+      ref.invalidate(groupPaymentHistoryProvider(widget.groupId));
+      ref.invalidate(groupExpensesProvider(widget.groupId));
+      ref.invalidate(groupSummariesProvider);
+      ref.invalidate(householdActivityProvider(widget.groupId));
+
+      if (!mounted) {
+        return;
+      }
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Settlement saved.')),
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      messenger.showSnackBar(SnackBar(content: Text(error.toString())));
+    } finally {
+      if (mounted) {
+        setState(() => _settlingSplitIds.remove(split.id));
+      }
+    }
   }
 }
 

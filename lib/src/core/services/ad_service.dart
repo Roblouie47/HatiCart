@@ -17,7 +17,10 @@ class AdService {
     }
 
     await MobileAds.instance.updateRequestConfiguration(
-      RequestConfiguration(testDeviceIds: AdMobConfig.testDeviceIds),
+      RequestConfiguration(
+        maxAdContentRating: MaxAdContentRating.pg,
+        testDeviceIds: AdMobConfig.testDeviceIds,
+      ),
     );
     await MobileAds.instance.initialize();
     _initialized = true;
@@ -46,7 +49,7 @@ class AdService {
 
     await RewardedAd.load(
       adUnitId: unitId,
-      request: const AdRequest(),
+      request: AdMobConfig.adRequest,
       rewardedAdLoadCallback: RewardedAdLoadCallback(
         onAdLoaded: (ad) {
           ad.fullScreenContentCallback = FullScreenContentCallback(

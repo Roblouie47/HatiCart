@@ -1,3 +1,4 @@
+import 'package:collection/collection.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -15,6 +16,9 @@ import '../../grocery/application/grocery_providers.dart';
 import '../../grocery/domain/grocery_models.dart';
 import '../../groups/application/group_providers.dart';
 import '../../groups/domain/group_models.dart';
+import '../../groups/presentation/widgets/next_payer_card.dart';
+import '../../onboarding/application/onboarding_flow_provider.dart';
+import '../../onboarding/presentation/widgets/onboarding_guide.dart';
 import '../application/dashboard_provider.dart';
 
 class DashboardScreen extends ConsumerWidget {
@@ -28,48 +32,109 @@ class DashboardScreen extends ConsumerWidget {
     final entries = ref.watch(groceryEntriesProvider);
     final expenses = ref.watch(allExpensesProvider);
 
+    final groupItems = groups.asData?.value ?? const <GroupSummary>[];
+    final comparisonItems =
+        comparisons.asData?.value ?? const <PriceComparisonSummary>[];
+    final expenseItems = expenses.asData?.value ?? const <GroupExpenseView>[];
+    final primaryGroupId = groupItems.length == 1 ? groupItems.first.id : null;
+    final unsettledExpense = expenseItems.firstWhereOrNull(
+      (expense) => !expense.isSettled,
+    );
+    final activeGroup = groupItems.sorted((first, second) {
+      final recentCompare = second.recentExpenseCount.compareTo(
+        first.recentExpenseCount,
+      );
+      if (recentCompare != 0) {
+        return recentCompare;
+      }
+      return second.unsettledTotal.compareTo(first.unsettledTotal);
+    }).firstOrNull;
+    final fairnessSuggestion = activeGroup == null
+        ? null
+        : ref.watch(groupFairnessSuggestionProvider(activeGroup.id));
+    final suggestionGroup = activeGroup;
+
+    Future<void> openRoute(String route, {bool replace = false}) async {
+      final allowed = await confirmOnboardingExitIfNeeded(
+        context: context,
+        ref: ref,
+        destinationLocation: route,
+      );
+      if (!allowed || !context.mounted) {
+        return;
+      }
+      if (replace) {
+        context.go(route);
+      } else {
+        context.push(route);
+      }
+    }
+
+    Future<void> openAddPrice() async {
+      final nextLocation = await ref
+          .read(onboardingFlowProvider.notifier)
+          .advanceForAction(OnboardingActionIds.tapAddPrice);
+      if (!context.mounted) {
+        return;
+      }
+      if (nextLocation != null) {
+        context.go(nextLocation);
+      } else {
+        context.push('/grocery/entry/new');
+      }
+    }
+
     return AppPageLayout(
-      header: GradientHeader(
-        title: 'Home',
-        subtitle: 'Track prices and shared costs in one place.',
-        trailing: FilledButton.tonalIcon(
-          onPressed: () => context.push('/grocery/entry/new'),
-          icon: const Icon(Icons.add),
-          label: const Text('Add price'),
+      header: OnboardingTarget(
+        targetId: OnboardingStepIds.dashboardOverview,
+        child: GradientHeader(
+          title: 'Home',
+          subtitle: 'Your prices, lists, and shared costs in one place.',
+          trailing: OnboardingTarget(
+            targetId: OnboardingStepIds.dashboardAddPrice,
+            borderRadius: 20,
+            child: FilledButton.tonalIcon(
+              onPressed: openAddPrice,
+              icon: const Icon(Icons.add),
+              label: const Text('Add price'),
+            ),
+          ),
         ),
       ),
       children: [
         AsyncValueView(
           value: snapshot,
+          loadingLabel: 'Loading home',
           data: (data) {
-            final activeGroups = groups.asData?.value.length ?? 0;
             return Column(
               children: [
-                ResponsiveWrapGrid(
-                  maxColumns: 2,
-                  children: [
-                    MetricCard(
-                      label: 'This week',
-                      value: AppFormatters.currency(data.weeklyGroceryTotal),
-                      icon: Icons.shopping_bag_outlined,
-                    ),
-                    MetricCard(
-                      label: 'This month',
-                      value: AppFormatters.currency(data.monthlyGroceryTotal),
-                      icon: Icons.calendar_month_outlined,
-                    ),
-                    MetricCard(
-                      label: 'Unsettled',
-                      value: AppFormatters.currency(data.outstandingBalances),
-                      icon: Icons.account_balance_wallet_outlined,
-                    ),
-                    MetricCard(
-                      label: 'Lists',
-                      value: '${data.activeLists}',
-                      icon: Icons.checklist_outlined,
-                      caption: '$activeGroups groups',
-                    ),
-                  ],
+                OnboardingTarget(
+                  targetId: OnboardingStepIds.dashboardSummary,
+                  child: ResponsiveWrapGrid(
+                    maxColumns: 2,
+                    children: [
+                      MetricCard(
+                        label: 'Today',
+                        value: AppFormatters.currency(data.todayGroceryTotal),
+                        icon: Icons.today_outlined,
+                      ),
+                      MetricCard(
+                        label: 'This week',
+                        value: AppFormatters.currency(data.weeklyGroceryTotal),
+                        icon: Icons.shopping_bag_outlined,
+                      ),
+                      MetricCard(
+                        label: 'You owe',
+                        value: AppFormatters.currency(data.youOweTotal),
+                        icon: Icons.arrow_upward_outlined,
+                      ),
+                      MetricCard(
+                        label: 'You are owed',
+                        value: AppFormatters.currency(data.owedToYouTotal),
+                        icon: Icons.arrow_downward_outlined,
+                      ),
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 16),
                 Card(
@@ -77,16 +142,16 @@ class DashboardScreen extends ConsumerWidget {
                     leading: const _MiniIcon(icon: Icons.storefront_outlined),
                     title: Text(
                       data.cheapestStoreLabel == 'No prices yet'
-                          ? 'No price leader yet'
+                          ? 'No store leader yet'
                           : data.cheapestStoreLabel,
                     ),
                     subtitle: Text(
-                      data.priceAlerts == 0
-                          ? 'No recent price increases'
-                          : '${data.priceAlerts} recent price alerts',
+                      data.cheapestStoreWinCount == 0
+                          ? 'Track more prices to surface a winner.'
+                          : 'Cheapest for ${data.cheapestStoreWinCount} tracked items',
                     ),
                     trailing: TextButton(
-                      onPressed: () => context.push('/grocery/compare'),
+                      onPressed: () => openRoute('/grocery/compare'),
                       child: const Text('Compare'),
                     ),
                   ),
@@ -103,118 +168,161 @@ class DashboardScreen extends ConsumerWidget {
             _ActionTile(
               icon: Icons.receipt_long_outlined,
               label: 'Add price',
-              onTap: () => context.push('/grocery/entry/new'),
+              onTap: openAddPrice,
             ),
             _ActionTile(
               icon: Icons.playlist_add_outlined,
               label: 'New list',
-              onTap: () => context.push('/grocery/list/new'),
-            ),
-            _ActionTile(
-              icon: Icons.calculate_outlined,
-              label: 'Budget',
-              onTap: () => context.push('/grocery/budget'),
+              onTap: () => openRoute('/grocery/list/new'),
             ),
             _ActionTile(
               icon: Icons.group_add_outlined,
-              label: 'New group',
-              onTap: () => context.push('/groups/create'),
+              label: 'Add expense',
+              onTap: () async {
+                if (groups.isLoading || groups.hasError) {
+                  await openRoute('/groups', replace: true);
+                  return;
+                }
+                if (groupItems.isEmpty) {
+                  await openRoute('/groups/create');
+                  return;
+                }
+                if (primaryGroupId != null) {
+                  await openRoute('/groups/$primaryGroupId/expense/new');
+                  return;
+                }
+                await openRoute('/groups', replace: true);
+              },
+            ),
+            _ActionTile(
+              icon: Icons.payments_outlined,
+              label: 'Settle',
+              onTap: () async {
+                if (unsettledExpense != null) {
+                  await openRoute(
+                    '/groups/${unsettledExpense.groupId}/expense/${unsettledExpense.id}',
+                  );
+                  return;
+                }
+                if (groups.isLoading || groups.hasError) {
+                  await openRoute('/groups', replace: true);
+                  return;
+                }
+                if (primaryGroupId != null) {
+                  await openRoute('/groups/$primaryGroupId/balances');
+                  return;
+                }
+                await openRoute('/groups', replace: true);
+              },
             ),
           ],
         ),
         const SizedBox(height: 20),
-        const SectionHeading(title: 'Recent'),
+        if (fairnessSuggestion?.asData?.value != null &&
+            suggestionGroup != null)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 20),
+            child: NextPayerCard(
+              suggestion: fairnessSuggestion!.asData!.value!,
+              groupName: suggestionGroup.name,
+              actionLabel: suggestionGroup.canEditSharedExpenses
+                  ? 'Add expense'
+                  : null,
+              onAction: suggestionGroup.canEditSharedExpenses
+                  ? () => openRoute('/groups/${suggestionGroup.id}/expense/new')
+                  : null,
+            ),
+          ),
+        const SectionHeading(title: 'Latest activity'),
         _RecentActivitySection(entries: entries, expenses: expenses),
         const SizedBox(height: 20),
         SectionHeading(
           title: 'Price watch',
           actionLabel: 'See all',
-          onAction: () => context.push('/grocery/compare'),
+          onAction: () => openRoute('/grocery/compare'),
         ),
-        AsyncValueView(
-          value: comparisons,
-          data: (items) {
-            if (items.isEmpty) {
-              return EmptyStateCard(
-                icon: Icons.bar_chart_outlined,
-                title: 'No price data yet',
-                message: 'Add a grocery price to start comparing stores.',
-                actionLabel: 'Add price',
-                onAction: () => context.push('/grocery/entry/new'),
-              );
-            }
-
-            return Column(
-              children: [
-                for (final item in items.take(3))
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    child: ListTile(
-                      leading: const _MiniIcon(
-                        icon: Icons.shopping_cart_outlined,
-                      ),
-                      title: Text(item.label),
-                      subtitle: Text(
-                        'Latest ${AppFormatters.currency(item.latestPrice)} · Cheapest ${AppFormatters.currency(item.cheapestPrice)}',
-                      ),
-                      trailing: Text(
-                        item.changeVsPrevious == 0
-                            ? 'Flat'
-                            : '${item.changeVsPrevious > 0 ? '+' : '-'}${AppFormatters.currency(item.changeVsPrevious.abs())}',
-                        style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                          color: item.changeVsPrevious > 0
-                              ? Theme.of(context).colorScheme.error
-                              : Theme.of(context).colorScheme.primary,
-                        ),
-                      ),
+        if (comparisons.isLoading && comparisonItems.isEmpty)
+          const AppLoadingState(label: 'Loading price watch')
+        else if (comparisonItems.isEmpty)
+          EmptyStateCard(
+            icon: Icons.bar_chart_outlined,
+            title: comparisons.hasError
+                ? 'Price watch unavailable'
+                : 'No price watch yet',
+            message: comparisons.hasError
+                ? 'Open Grocery to refresh your latest price comparisons.'
+                : 'Add one price to start comparing stores.',
+            actionLabel: 'Add price',
+            onAction: openAddPrice,
+          )
+        else
+          Column(
+            children: [
+              for (final item in [
+                ...comparisonItems.where((entry) => entry.hasIncrease),
+                ...comparisonItems.where((entry) => !entry.hasIncrease),
+              ].take(3))
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    leading: const _MiniIcon(
+                      icon: Icons.shopping_cart_outlined,
+                    ),
+                    title: Text(item.label),
+                    subtitle: Text(
+                      item.hasIncrease
+                          ? 'Up by ${AppFormatters.currency(item.changeVsPrevious.abs())} | Cheapest at ${item.cheapestStoreName}'
+                          : 'Cheapest at ${item.cheapestStoreName} | Average ${AppFormatters.currency(item.averagePrice)}',
+                    ),
+                    trailing: Text(
+                      AppFormatters.currency(item.latestPrice),
+                      style: Theme.of(context).textTheme.titleSmall,
                     ),
                   ),
-              ],
-            );
-          },
-        ),
+                ),
+            ],
+          ),
         const SizedBox(height: 20),
         SectionHeading(
           title: 'Households',
-          actionLabel: 'Create',
-          onAction: () => context.push('/groups/create'),
+          actionLabel: 'Open',
+          onAction: () => openRoute('/groups', replace: true),
         ),
-        AsyncValueView(
-          value: groups,
-          data: (items) {
-            if (items.isEmpty) {
-              return EmptyStateCard(
-                icon: Icons.groups_outlined,
-                title: 'No groups yet',
-                message:
-                    'Create a group to split rent, groceries, or utilities.',
-                actionLabel: 'Create group',
-                onAction: () => context.push('/groups/create'),
-              );
-            }
-
-            return Column(
-              children: [
-                for (final group in items.take(3))
-                  Card(
-                    margin: const EdgeInsets.only(bottom: 10),
-                    child: ListTile(
-                      leading: const _MiniIcon(icon: Icons.groups_outlined),
-                      title: Text(group.name),
-                      subtitle: Text(
-                        '${group.memberCount} members · ${group.recentExpenseCount} recent',
-                      ),
-                      trailing: Text(
-                        AppFormatters.currency(group.unsettledTotal),
-                        style: Theme.of(context).textTheme.labelLarge,
-                      ),
-                      onTap: () => context.push('/groups/${group.id}/balances'),
+        if (groups.isLoading && groupItems.isEmpty)
+          const AppLoadingState(label: 'Loading households')
+        else if (groupItems.isEmpty)
+          EmptyStateCard(
+            icon: Icons.groups_outlined,
+            title: groups.hasError ? 'Households unavailable' : 'No group yet',
+            message: groups.hasError
+                ? 'Open Household to refresh your shared data.'
+                : 'Create one to start splitting shared expenses.',
+            actionLabel: groups.hasError ? 'Open household' : 'Create group',
+            onAction: () => groups.hasError
+                ? openRoute('/groups', replace: true)
+                : openRoute('/groups/create'),
+          )
+        else
+          Column(
+            children: [
+              for (final group in groupItems.take(2))
+                Card(
+                  margin: const EdgeInsets.only(bottom: 10),
+                  child: ListTile(
+                    leading: const _MiniIcon(icon: Icons.groups_outlined),
+                    title: Text(group.name),
+                    subtitle: Text(
+                      '${group.memberCount} members | ${group.recentExpenseCount} recent expenses',
                     ),
+                    trailing: Text(
+                      AppFormatters.currency(group.unsettledTotal),
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    onTap: () => openRoute('/groups/${group.id}/balances'),
                   ),
-              ],
-            );
-          },
-        ),
+                ),
+            ],
+          ),
         const AdBanner(),
       ],
     );
@@ -264,27 +372,40 @@ class _RecentActivitySection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (entries.isLoading || expenses.isLoading) {
-      return const AppLoadingState(label: 'Loading recent activity');
+    final entryItems = entries.asData?.value ?? const <GroceryEntryView>[];
+    final expenseItems = expenses.asData?.value ?? const <GroupExpenseView>[];
+
+    if (entryItems.isEmpty &&
+        expenseItems.isEmpty &&
+        (entries.isLoading || expenses.isLoading)) {
+      return const AppLoadingState(label: 'Loading latest activity');
     }
-    if (entries.hasError) {
-      return AppErrorState(message: entries.error.toString());
-    }
-    if (expenses.hasError) {
-      return AppErrorState(message: expenses.error.toString());
+    if (entryItems.isEmpty && expenseItems.isEmpty) {
+      if (entries.hasError && expenses.hasError) {
+        return const EmptyStateCard(
+          icon: Icons.schedule_outlined,
+          title: 'Latest activity unavailable',
+          message: 'Open Grocery or Household to refresh your recent actions.',
+        );
+      }
+      return const EmptyStateCard(
+        icon: Icons.schedule_outlined,
+        title: 'Nothing yet',
+        message: 'Your latest grocery and household actions show here.',
+      );
     }
 
     final activity = <_DashboardActivity>[
-      for (final entry in entries.requireValue.take(4))
+      for (final entry in entryItems.take(4))
         _DashboardActivity(
           title: entry.label,
           subtitle:
-              '${entry.storeName} · ${AppFormatters.currency(entry.price)}',
+              '${entry.storeName} | ${AppFormatters.currency(entry.price)}',
           timestamp: entry.purchasedAt,
           icon: Icons.shopping_bag_outlined,
           onTap: () => context.push('/grocery/entry/${entry.id}'),
         ),
-      for (final expense in expenses.requireValue.take(4))
+      for (final expense in expenseItems.take(4))
         _DashboardActivity(
           title: expense.title,
           subtitle:
@@ -295,14 +416,6 @@ class _RecentActivitySection extends StatelessWidget {
               context.push('/groups/${expense.groupId}/expense/${expense.id}'),
         ),
     ]..sort((a, b) => b.timestamp.compareTo(a.timestamp));
-
-    if (activity.isEmpty) {
-      return const EmptyStateCard(
-        icon: Icons.schedule_outlined,
-        title: 'Nothing yet',
-        message: 'Your latest grocery and household activity will show here.',
-      );
-    }
 
     return Column(
       children: [

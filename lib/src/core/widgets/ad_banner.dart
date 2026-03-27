@@ -31,7 +31,7 @@ class _AdBannerState extends ConsumerState<AdBanner> {
     banner = BannerAd(
       size: AdSize.banner,
       adUnitId: unitId,
-      request: const AdRequest(),
+      request: AdMobConfig.adRequest,
       listener: BannerAdListener(
         onAdLoaded: (_) {
           if (mounted) {

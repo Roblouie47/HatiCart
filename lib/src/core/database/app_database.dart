@@ -25,6 +25,15 @@ class HouseholdGroups extends Table {
   TextColumn get name => text().withLength(min: 1, max: 80)();
   TextColumn get description => text().nullable()();
   TextColumn get colorHex => text().withDefault(const Constant('#1F7A5C'))();
+  RealColumn get budgetAmount => real().nullable()();
+  TextColumn get budgetPeriod => text().nullable()();
+  DateTimeColumn get budgetUpdatedAt => dateTime().nullable()();
+  BoolColumn get membersCanEditSharedPrices =>
+      boolean().withDefault(const Constant(false))();
+  BoolColumn get membersCanEditSharedLists =>
+      boolean().withDefault(const Constant(true))();
+  BoolColumn get membersCanEditSharedExpenses =>
+      boolean().withDefault(const Constant(true))();
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
 
@@ -72,6 +81,8 @@ class GroceryPriceEntries extends Table {
   TextColumn get id => text()();
   TextColumn get itemId => text().references(GroceryItems, #id)();
   TextColumn get storeId => text().references(Stores, #id)();
+  TextColumn get householdGroupId =>
+      text().nullable().references(HouseholdGroups, #id)();
   RealColumn get price => real()();
   RealColumn get quantity => real()();
   TextColumn get unit => text().nullable()();
@@ -86,6 +97,8 @@ class GroceryLists extends Table {
   TextColumn get id => text()();
   TextColumn get title => text().withLength(min: 1, max: 80)();
   TextColumn get plannedStoreId => text().nullable().references(Stores, #id)();
+  TextColumn get householdGroupId =>
+      text().nullable().references(HouseholdGroups, #id)();
   DateTimeColumn get plannedDate => dateTime().nullable()();
   TextColumn get status => text().withDefault(const Constant('draft'))();
   DateTimeColumn get createdAt => dateTime()();
@@ -160,11 +173,41 @@ class Reminders extends Table {
   TextColumn get expenseId => text().nullable().references(Expenses, #id)();
   TextColumn get title => text().withLength(min: 1, max: 120)();
   TextColumn get body => text().nullable()();
+  TextColumn get kind => text().withDefault(const Constant('manual'))();
+  TextColumn get recurrenceRule => text().nullable()();
+  TextColumn get categoryHint => text().nullable()();
+  RealColumn get amountHint => real().nullable()();
+  TextColumn get payerMemberId => text().nullable()();
+  TextColumn get splitTypeHint => text().nullable()();
   DateTimeColumn get dueAt => dateTime()();
   BoolColumn get notificationsEnabled =>
       boolean().withDefault(const Constant(true))();
   BoolColumn get isCompleted => boolean().withDefault(const Constant(false))();
   DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class HouseholdActivityEvents extends Table {
+  TextColumn get id => text()();
+  TextColumn get groupId => text().references(HouseholdGroups, #id)();
+  TextColumn get type => text().withLength(min: 1, max: 40)();
+  TextColumn get actorName => text().nullable()();
+  RealColumn get amount => real().nullable()();
+  TextColumn get title => text().nullable()();
+  DateTimeColumn get occurredAt => dateTime()();
+  DateTimeColumn get createdAt => dateTime()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
+class PriceSearchCaches extends Table {
+  TextColumn get id => text()();
+  TextColumn get queryKey => text()();
+  TextColumn get payloadJson => text()();
+  DateTimeColumn get cachedAt => dateTime()();
 
   @override
   Set<Column<Object>> get primaryKey => {id};
@@ -201,6 +244,8 @@ class AppSettings extends Table {
     ExpenseSplits,
     PaymentRecords,
     Reminders,
+    HouseholdActivityEvents,
+    PriceSearchCaches,
     AppSettings,
   ],
 )
@@ -208,7 +253,104 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 6;
+
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+    onCreate: (m) async => m.createAll(),
+    onUpgrade: (m, from, to) async {
+      if (from < 2) {
+        await _runSafeMigrationStep(
+          () => m.addColumn(reminders, reminders.kind),
+        );
+        await _runSafeMigrationStep(
+          () => m.addColumn(reminders, reminders.recurrenceRule),
+        );
+        await _runSafeMigrationStep(
+          () => m.addColumn(reminders, reminders.categoryHint),
+        );
+        await _runSafeMigrationStep(
+          () => m.addColumn(reminders, reminders.amountHint),
+        );
+        await _runSafeMigrationStep(
+          () => m.addColumn(reminders, reminders.payerMemberId),
+        );
+        await _runSafeMigrationStep(
+          () => m.addColumn(reminders, reminders.splitTypeHint),
+        );
+      }
+      if (from < 3) {
+        await _runSafeMigrationStep(
+          () => m.addColumn(
+            householdGroups,
+            householdGroups.membersCanEditSharedPrices,
+          ),
+        );
+        await _runSafeMigrationStep(
+          () => m.addColumn(
+            householdGroups,
+            householdGroups.membersCanEditSharedLists,
+          ),
+        );
+        await _runSafeMigrationStep(
+          () => m.addColumn(
+            householdGroups,
+            householdGroups.membersCanEditSharedExpenses,
+          ),
+        );
+        await _runSafeMigrationStep(
+          () => m.addColumn(
+            groceryPriceEntries,
+            groceryPriceEntries.householdGroupId,
+          ),
+        );
+        await _runSafeMigrationStep(
+          () => m.addColumn(groceryLists, groceryLists.householdGroupId),
+        );
+        await _runSafeMigrationStep(
+          () => m.createTable(householdActivityEvents),
+        );
+      }
+      if (from < 4) {
+        await _runSafeMigrationStep(
+          () => m.addColumn(
+            householdActivityEvents,
+            householdActivityEvents.actorName,
+          ),
+        );
+      }
+      if (from < 5) {
+        await _runSafeMigrationStep(
+          () => m.addColumn(householdGroups, householdGroups.budgetAmount),
+        );
+        await _runSafeMigrationStep(
+          () => m.addColumn(householdGroups, householdGroups.budgetPeriod),
+        );
+        await _runSafeMigrationStep(
+          () => m.addColumn(householdGroups, householdGroups.budgetUpdatedAt),
+        );
+      }
+      if (from < 6) {
+        await _runSafeMigrationStep(() => m.createTable(priceSearchCaches));
+      }
+    },
+  );
+
+  Future<void> _runSafeMigrationStep(Future<void> Function() step) async {
+    try {
+      await step();
+    } catch (error) {
+      if (!_isIgnorableMigrationError(error)) {
+        rethrow;
+      }
+    }
+  }
+
+  bool _isIgnorableMigrationError(Object error) {
+    final message = error.toString().toLowerCase();
+    return message.contains('duplicate column name') ||
+        message.contains('already exists');
+  }
 
   Stream<AppSetting?> watchDefaultSettings() {
     return (select(appSettings)
@@ -220,362 +362,100 @@ class AppDatabase extends _$AppDatabase {
     await into(appSettings).insertOnConflictUpdate(companion);
   }
 
-  Future<void> seedDemoData() async {
-    final existingSettings =
-        await (select(appSettings)
-              ..where((tbl) => tbl.id.equals(AppConstants.defaultSettingsId)))
-            .getSingleOrNull();
-    final existingEntries = await select(groceryPriceEntries).get();
-    if (existingSettings != null && existingEntries.isNotEmpty) {
-      return;
-    }
-
+  Future<void> initializeAppState() async {
     final now = DateTime.now();
 
     await transaction(() async {
-      if (existingSettings == null) {
-        await into(appSettings).insert(
-          AppSettingsCompanion.insert(
-            id: AppConstants.defaultSettingsId,
-            createdAt: now,
-            updatedAt: now,
-          ),
-        );
-      }
+      await _removeLegacyDemoData();
 
-      await into(userProfiles).insertOnConflictUpdate(
-        UserProfilesCompanion.insert(
-          id: AppConstants.defaultUserId,
-          displayName: 'You',
-          createdAt: now,
-        ),
-      );
-
-      if (existingEntries.isNotEmpty) {
+      final existingSettings =
+          await (select(appSettings)
+                ..where((tbl) => tbl.id.equals(AppConstants.defaultSettingsId)))
+              .getSingleOrNull();
+      if (existingSettings != null) {
         return;
       }
 
-      const puregold = 'store-puregold';
-      const sm = 'store-sm';
-      const dali = 'store-dali';
-      const rice = 'item-rice';
-      const eggs = 'item-eggs';
-      const milk = 'item-milk';
-      const detergent = 'item-detergent';
-      const group = 'group-apartment';
-      const memberYou = 'member-you';
-      const memberMaya = 'member-maya';
-      const memberKen = 'member-ken';
-      const listWeekly = 'list-weekly';
-      const expenseRent = 'expense-rent';
-      const expenseGroceries = 'expense-groceries';
-      const reminderRent = 'reminder-rent';
-
-      await batch((batch) {
-        batch.insertAll(stores, [
-          StoresCompanion.insert(
-            id: puregold,
-            name: 'Puregold Cubao',
-            city: const Value('Quezon City'),
-            createdAt: now,
-          ),
-          StoresCompanion.insert(
-            id: sm,
-            name: 'SM Hypermarket North EDSA',
-            city: const Value('Quezon City'),
-            createdAt: now,
-          ),
-          StoresCompanion.insert(
-            id: dali,
-            name: 'DALI West Avenue',
-            city: const Value('Quezon City'),
-            createdAt: now,
-          ),
-        ]);
-
-        batch.insertAll(groceryItems, [
-          GroceryItemsCompanion.insert(
-            id: rice,
-            name: 'Jasmine Rice',
-            brand: const Value('Golden Grain'),
-            category: const Value('Staples'),
-            defaultQuantity: const Value(5),
-            defaultUnit: const Value('kg'),
-            createdAt: now,
-          ),
-          GroceryItemsCompanion.insert(
-            id: eggs,
-            name: 'Eggs',
-            brand: const Value('Farm Fresh'),
-            category: const Value('Protein'),
-            defaultQuantity: const Value(12),
-            defaultUnit: const Value('pc'),
-            createdAt: now,
-          ),
-          GroceryItemsCompanion.insert(
-            id: milk,
-            name: 'Fresh Milk',
-            brand: const Value('Cowhead'),
-            category: const Value('Dairy'),
-            defaultQuantity: const Value(1),
-            defaultUnit: const Value('L'),
-            createdAt: now,
-          ),
-          GroceryItemsCompanion.insert(
-            id: detergent,
-            name: 'Laundry Detergent',
-            brand: const Value('Breeze'),
-            category: const Value('Cleaning'),
-            defaultQuantity: const Value(1),
-            defaultUnit: const Value('pack'),
-            createdAt: now,
-          ),
-        ]);
-
-        batch.insertAll(groceryPriceEntries, [
-          GroceryPriceEntriesCompanion.insert(
-            id: 'price-rice-1',
-            itemId: rice,
-            storeId: puregold,
-            price: 275,
-            quantity: 5,
-            unit: const Value('kg'),
-            purchasedAt: now.subtract(const Duration(days: 14)),
-            notes: const Value('Promo aisle'),
-          ),
-          GroceryPriceEntriesCompanion.insert(
-            id: 'price-rice-2',
-            itemId: rice,
-            storeId: sm,
-            price: 292,
-            quantity: 5,
-            unit: const Value('kg'),
-            purchasedAt: now.subtract(const Duration(days: 7)),
-            notes: const Value('Regular shelf price'),
-          ),
-          GroceryPriceEntriesCompanion.insert(
-            id: 'price-rice-3',
-            itemId: rice,
-            storeId: puregold,
-            price: 284,
-            quantity: 5,
-            unit: const Value('kg'),
-            purchasedAt: now.subtract(const Duration(days: 2)),
-          ),
-          GroceryPriceEntriesCompanion.insert(
-            id: 'price-eggs-1',
-            itemId: eggs,
-            storeId: dali,
-            price: 109,
-            quantity: 12,
-            unit: const Value('pc'),
-            purchasedAt: now.subtract(const Duration(days: 9)),
-          ),
-          GroceryPriceEntriesCompanion.insert(
-            id: 'price-eggs-2',
-            itemId: eggs,
-            storeId: puregold,
-            price: 118,
-            quantity: 12,
-            unit: const Value('pc'),
-            purchasedAt: now.subtract(const Duration(days: 3)),
-          ),
-          GroceryPriceEntriesCompanion.insert(
-            id: 'price-milk-1',
-            itemId: milk,
-            storeId: sm,
-            price: 96,
-            quantity: 1,
-            unit: const Value('L'),
-            purchasedAt: now.subtract(const Duration(days: 6)),
-          ),
-          GroceryPriceEntriesCompanion.insert(
-            id: 'price-milk-2',
-            itemId: milk,
-            storeId: dali,
-            price: 91,
-            quantity: 1,
-            unit: const Value('L'),
-            purchasedAt: now.subtract(const Duration(days: 1)),
-          ),
-          GroceryPriceEntriesCompanion.insert(
-            id: 'price-detergent-1',
-            itemId: detergent,
-            storeId: sm,
-            price: 87,
-            quantity: 1,
-            unit: const Value('pack'),
-            purchasedAt: now.subtract(const Duration(days: 5)),
-          ),
-        ]);
-
-        batch.insertAll(groceryLists, [
-          GroceryListsCompanion.insert(
-            id: listWeekly,
-            title: 'Weekend essentials',
-            plannedStoreId: const Value(puregold),
-            plannedDate: Value(now.add(const Duration(days: 2))),
-            createdAt: now.subtract(const Duration(days: 1)),
-          ),
-        ]);
-
-        batch.insertAll(groceryListItems, [
-          GroceryListItemsCompanion.insert(
-            id: 'list-item-rice',
-            listId: listWeekly,
-            itemId: rice,
-            desiredQuantity: 5,
-            unit: const Value('kg'),
-            preferredStoreId: const Value(puregold),
-          ),
-          GroceryListItemsCompanion.insert(
-            id: 'list-item-eggs',
-            listId: listWeekly,
-            itemId: eggs,
-            desiredQuantity: 12,
-            unit: const Value('pc'),
-            preferredStoreId: const Value(dali),
-          ),
-          GroceryListItemsCompanion.insert(
-            id: 'list-item-milk',
-            listId: listWeekly,
-            itemId: milk,
-            desiredQuantity: 2,
-            unit: const Value('L'),
-            preferredStoreId: const Value(dali),
-          ),
-        ]);
-
-        batch.insertAll(householdGroups, [
-          HouseholdGroupsCompanion.insert(
-            id: group,
-            name: 'Apartment 3B',
-            description: const Value(
-              'Roommates sharing rent, groceries, and commute costs.',
-            ),
-            createdAt: now.subtract(const Duration(days: 40)),
-          ),
-        ]);
-
-        batch.insertAll(groupMembers, [
-          GroupMembersCompanion.insert(
-            id: memberYou,
-            groupId: group,
-            displayName: 'You',
-            role: const Value('Planner'),
-            isCurrentUser: const Value(true),
-            createdAt: now.subtract(const Duration(days: 40)),
-          ),
-          GroupMembersCompanion.insert(
-            id: memberMaya,
-            groupId: group,
-            displayName: 'Maya',
-            role: const Value('Cook'),
-            createdAt: now.subtract(const Duration(days: 40)),
-          ),
-          GroupMembersCompanion.insert(
-            id: memberKen,
-            groupId: group,
-            displayName: 'Ken',
-            role: const Value('Driver'),
-            createdAt: now.subtract(const Duration(days: 40)),
-          ),
-        ]);
-
-        batch.insertAll(expenses, [
-          ExpensesCompanion.insert(
-            id: expenseRent,
-            groupId: group,
-            title: 'March rent',
-            category: 'Rent',
-            payerMemberId: memberYou,
-            totalAmount: 15000,
-            splitType: 'equal',
-            expenseDate: now.subtract(const Duration(days: 10)),
-            createdAt: now.subtract(const Duration(days: 10)),
-            notes: const Value('Landlord paid via bank transfer.'),
-          ),
-          ExpensesCompanion.insert(
-            id: expenseGroceries,
-            groupId: group,
-            title: 'Weekly grocery run',
-            category: 'Groceries',
-            payerMemberId: memberMaya,
-            totalAmount: 1250,
-            splitType: 'custom',
-            expenseDate: now.subtract(const Duration(days: 3)),
-            createdAt: now.subtract(const Duration(days: 3)),
-            notes: const Value('Household essentials and snacks.'),
-          ),
-        ]);
-
-        batch.insertAll(expenseSplits, [
-          ExpenseSplitsCompanion.insert(
-            id: 'split-rent-you',
-            expenseId: expenseRent,
-            memberId: memberYou,
-            amountOwed: 5000,
-            isSettled: const Value(true),
-          ),
-          ExpenseSplitsCompanion.insert(
-            id: 'split-rent-maya',
-            expenseId: expenseRent,
-            memberId: memberMaya,
-            amountOwed: 5000,
-          ),
-          ExpenseSplitsCompanion.insert(
-            id: 'split-rent-ken',
-            expenseId: expenseRent,
-            memberId: memberKen,
-            amountOwed: 5000,
-          ),
-          ExpenseSplitsCompanion.insert(
-            id: 'split-grocery-you',
-            expenseId: expenseGroceries,
-            memberId: memberYou,
-            amountOwed: 450,
-          ),
-          ExpenseSplitsCompanion.insert(
-            id: 'split-grocery-maya',
-            expenseId: expenseGroceries,
-            memberId: memberMaya,
-            amountOwed: 350,
-            isSettled: const Value(true),
-          ),
-          ExpenseSplitsCompanion.insert(
-            id: 'split-grocery-ken',
-            expenseId: expenseGroceries,
-            memberId: memberKen,
-            amountOwed: 450,
-          ),
-        ]);
-
-        batch.insertAll(paymentRecords, [
-          PaymentRecordsCompanion.insert(
-            id: 'payment-rent-you',
-            groupId: group,
-            fromMemberId: memberYou,
-            toMemberId: memberYou,
-            expenseId: const Value(expenseRent),
-            amount: 5000,
-            paidAt: now.subtract(const Duration(days: 10)),
-            notes: const Value('Local payer share recorded.'),
-          ),
-        ]);
-
-        batch.insertAll(reminders, [
-          RemindersCompanion.insert(
-            id: reminderRent,
-            groupId: group,
-            expenseId: const Value(expenseRent),
-            title: 'Follow up on rent shares',
-            body: const Value('Maya and Ken still owe their March rent split.'),
-            dueAt: now.add(const Duration(days: 1)),
-            createdAt: now,
-          ),
-        ]);
-      });
+      await into(appSettings).insert(
+        AppSettingsCompanion.insert(
+          id: AppConstants.defaultSettingsId,
+          useDarkMode: const Value(true),
+          createdAt: now,
+          updatedAt: now,
+        ),
+      );
     });
+  }
+
+  Future<void> _removeLegacyDemoData() async {
+    const legacyPriceEntryIds = [
+      'price-rice-1',
+      'price-rice-2',
+      'price-rice-3',
+      'price-eggs-1',
+      'price-eggs-2',
+      'price-milk-1',
+      'price-milk-2',
+      'price-detergent-1',
+    ];
+    const legacyListItemIds = [
+      'list-item-rice',
+      'list-item-eggs',
+      'list-item-milk',
+    ];
+    const legacyListIds = ['list-weekly'];
+    const legacyExpenseSplitIds = [
+      'split-rent-you',
+      'split-rent-maya',
+      'split-rent-ken',
+      'split-grocery-you',
+      'split-grocery-maya',
+      'split-grocery-ken',
+    ];
+    const legacyPaymentIds = ['payment-rent-you'];
+    const legacyReminderIds = ['reminder-rent'];
+    const legacyExpenseIds = ['expense-rent', 'expense-groceries'];
+    const legacyMemberIds = ['member-you', 'member-maya', 'member-ken'];
+    const legacyGroupIds = ['group-apartment'];
+    const legacyItemIds = [
+      'item-rice',
+      'item-eggs',
+      'item-milk',
+      'item-detergent',
+    ];
+    const legacyStoreIds = ['store-puregold', 'store-sm', 'store-dali'];
+
+    await (delete(
+      groceryPriceEntries,
+    )..where((tbl) => tbl.id.isIn(legacyPriceEntryIds))).go();
+    await (delete(
+      groceryListItems,
+    )..where((tbl) => tbl.id.isIn(legacyListItemIds))).go();
+    await (delete(
+      paymentRecords,
+    )..where((tbl) => tbl.id.isIn(legacyPaymentIds))).go();
+    await (delete(
+      reminders,
+    )..where((tbl) => tbl.id.isIn(legacyReminderIds))).go();
+    await (delete(
+      expenseSplits,
+    )..where((tbl) => tbl.id.isIn(legacyExpenseSplitIds))).go();
+    await (delete(
+      expenses,
+    )..where((tbl) => tbl.id.isIn(legacyExpenseIds))).go();
+    await (delete(
+      groupMembers,
+    )..where((tbl) => tbl.id.isIn(legacyMemberIds))).go();
+    await (delete(
+      householdGroups,
+    )..where((tbl) => tbl.id.isIn(legacyGroupIds))).go();
+    await (delete(
+      groceryLists,
+    )..where((tbl) => tbl.id.isIn(legacyListIds))).go();
+    await (delete(
+      groceryItems,
+    )..where((tbl) => tbl.id.isIn(legacyItemIds))).go();
+    await (delete(stores)..where((tbl) => tbl.id.isIn(legacyStoreIds))).go();
   }
 }
 

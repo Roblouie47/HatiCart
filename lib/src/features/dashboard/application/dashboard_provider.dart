@@ -9,67 +9,90 @@ final dashboardSnapshotProvider = Provider<AsyncValue<DashboardSnapshot>>((
 ) {
   final entries = ref.watch(groceryEntriesProvider);
   final lists = ref.watch(groceryListsProvider);
-  final groups = ref.watch(groupSummariesProvider);
   final comparisons = ref.watch(groceryComparisonProvider);
+  final balances = ref.watch(allBalanceSummariesProvider);
 
-  if (entries.isLoading ||
-      lists.isLoading ||
-      groups.isLoading ||
-      comparisons.isLoading) {
+  final hasAnyData =
+      entries.asData != null ||
+      lists.asData != null ||
+      comparisons.asData != null ||
+      balances.asData != null;
+
+  if (!hasAnyData &&
+      (entries.isLoading ||
+          lists.isLoading ||
+          comparisons.isLoading ||
+          balances.isLoading)) {
     return const AsyncValue.loading();
   }
 
-  if (entries.hasError) {
+  if (!hasAnyData && entries.hasError) {
     return AsyncValue.error(entries.error!, entries.stackTrace!);
   }
-  if (lists.hasError) {
+  if (!hasAnyData && lists.hasError) {
     return AsyncValue.error(lists.error!, lists.stackTrace!);
   }
-  if (groups.hasError) {
-    return AsyncValue.error(groups.error!, groups.stackTrace!);
-  }
-  if (comparisons.hasError) {
+  if (!hasAnyData && comparisons.hasError) {
     return AsyncValue.error(comparisons.error!, comparisons.stackTrace!);
   }
+  if (!hasAnyData && balances.hasError) {
+    return AsyncValue.error(balances.error!, balances.stackTrace!);
+  }
+
+  final entryItems = entries.asData?.value ?? const [];
+  final listItems = lists.asData?.value ?? const [];
+  final comparisonItems = comparisons.asData?.value ?? const [];
+  final balanceItems = balances.asData?.value ?? const [];
 
   final now = DateTime.now();
-  final weekly = entries.requireValue
+  final startOfToday = DateTime(now.year, now.month, now.day);
+  final today = entryItems
+      .where((entry) => !entry.purchasedAt.isBefore(startOfToday))
+      .fold(0.0, (sum, entry) => sum + entry.price);
+  final weekly = entryItems
       .where(
         (entry) =>
             entry.purchasedAt.isAfter(now.subtract(const Duration(days: 7))),
       )
       .fold(0.0, (sum, entry) => sum + entry.price);
-  final monthly = entries.requireValue
+  final monthly = entryItems
       .where(
         (entry) =>
             entry.purchasedAt.isAfter(now.subtract(const Duration(days: 30))),
       )
       .fold(0.0, (sum, entry) => sum + entry.price);
-  final alerts = comparisons.requireValue
+  final alerts = comparisonItems
       .where((item) => item.changeVsPrevious > 0)
       .length;
 
   final storeCounts = <String, int>{};
-  for (final comparison in comparisons.requireValue) {
+  for (final comparison in comparisonItems) {
     storeCounts[comparison.cheapestStoreName] =
         (storeCounts[comparison.cheapestStoreName] ?? 0) + 1;
   }
   final bestStore = storeCounts.entries.toList()
     ..sort((a, b) => b.value.compareTo(a.value));
 
+  final youOwe = balanceItems
+      .where((balance) => balance.debtorIsCurrentUser)
+      .fold(0.0, (sum, balance) => sum + balance.amount);
+  final owedToYou = balanceItems
+      .where((balance) => balance.creditorIsCurrentUser)
+      .fold(0.0, (sum, balance) => sum + balance.amount);
+
   return AsyncValue.data(
     DashboardSnapshot(
+      todayGroceryTotal: today,
       weeklyGroceryTotal: weekly,
       monthlyGroceryTotal: monthly,
-      outstandingBalances: groups.requireValue.fold(
-        0.0,
-        (sum, group) => sum + group.unsettledTotal,
-      ),
-      activeLists: lists.requireValue.length,
+      youOweTotal: youOwe,
+      owedToYouTotal: owedToYou,
+      activeLists: listItems.length,
       priceAlerts: alerts,
       cheapestStoreLabel: bestStore.isEmpty
           ? 'No prices yet'
           : bestStore.first.key,
+      cheapestStoreWinCount: bestStore.isEmpty ? 0 : bestStore.first.value,
     ),
   );
 });

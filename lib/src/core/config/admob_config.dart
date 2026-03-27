@@ -1,14 +1,19 @@
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
+import 'package:google_mobile_ads/google_mobile_ads.dart';
 
 class AdMobConfig {
   const AdMobConfig._();
 
   static const testDeviceIds = ['TEST_DEVICE_ID_HERE'];
+  static const iosAppIdPlaceholder = 'YOUR_IOS_APP_ID_HERE';
+  static const androidAppIdPlaceholder = 'YOUR_ANDROID_APP_ID_HERE';
 
   static bool get useTestAds =>
       bool.fromEnvironment('USE_TEST_ADS', defaultValue: kDebugMode);
+
+  static const adRequest = AdRequest(nonPersonalizedAds: true);
 
   static String? get bannerAdUnitId {
     if (useTestAds) {

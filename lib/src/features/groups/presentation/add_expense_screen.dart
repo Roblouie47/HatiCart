@@ -1,20 +1,43 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/constants/app_constants.dart';
 import '../../../core/formatters/app_formatters.dart';
+import '../../../core/services/notification_service.dart';
+import '../../../core/utils/reminder_schedule.dart';
 import '../../../core/widgets/app_page_layout.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/empty_state_card.dart';
 import '../../../core/widgets/gradient_header.dart';
+import '../../../core/widgets/receipt_summary_sheet.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../application/group_providers.dart';
 import '../domain/group_models.dart';
+import '../../onboarding/application/onboarding_flow_provider.dart';
+import '../../onboarding/presentation/widgets/onboarding_guide.dart';
 
 class AddExpenseScreen extends ConsumerStatefulWidget {
-  const AddExpenseScreen({super.key, required this.groupId});
+  const AddExpenseScreen({
+    super.key,
+    required this.groupId,
+    this.templateReminderId,
+    this.initialTitle,
+    this.initialCategory,
+    this.initialAmount,
+    this.initialNotes,
+    this.initialRepeatExpense = false,
+    this.initialRecurrenceRule,
+  });
 
   final String groupId;
+  final String? templateReminderId;
+  final String? initialTitle;
+  final String? initialCategory;
+  final double? initialAmount;
+  final String? initialNotes;
+  final bool initialRepeatExpense;
+  final String? initialRecurrenceRule;
 
   @override
   ConsumerState<AddExpenseScreen> createState() => _AddExpenseScreenState();
@@ -32,6 +55,33 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   String? _payerMemberId;
   DateTime _expenseDate = DateTime.now();
   bool _isSaving = false;
+  bool _repeatExpense = false;
+  bool _templateApplied = false;
+  String _recurrenceRule = 'monthly';
+
+  @override
+  void initState() {
+    super.initState();
+    if ((widget.initialTitle ?? '').trim().isNotEmpty) {
+      _titleController.text = widget.initialTitle!.trim();
+    }
+    if ((widget.initialNotes ?? '').trim().isNotEmpty) {
+      _notesController.text = widget.initialNotes!.trim();
+    }
+    if (widget.initialAmount != null && widget.initialAmount! > 0) {
+      _totalController.text = widget.initialAmount!.toStringAsFixed(2);
+    }
+    if (AppConstants.expenseCategories.contains(widget.initialCategory)) {
+      _category = widget.initialCategory!;
+    }
+    _repeatExpense = widget.initialRepeatExpense;
+    if (widget.initialRecurrenceRule != null &&
+        AppConstants.recurringFrequencies.contains(
+          widget.initialRecurrenceRule,
+        )) {
+      _recurrenceRule = widget.initialRecurrenceRule!;
+    }
+  }
 
   @override
   void dispose() {
@@ -47,47 +97,103 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   @override
   Widget build(BuildContext context) {
     final members = ref.watch(groupMembersProvider(widget.groupId));
+    final editor = ref.watch(groupEditorProvider(widget.groupId));
+    final template = widget.templateReminderId == null
+        ? const AsyncData<ReminderView?>(null)
+        : ref.watch(reminderTemplateProvider(widget.templateReminderId!));
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Add shared expense')),
-      body: AsyncValueView(
-        value: members,
-        data: (items) {
-          if (items.isEmpty) {
-            return const AppPageLayout(
-              topSafeArea: false,
-              padding: EdgeInsets.fromLTRB(20, 12, 20, 32),
-              children: [
-                EmptyStateCard(
-                  icon: Icons.people_alt_outlined,
-                  title: 'No members in this group',
-                  message:
-                      'Add household members before recording shared expenses.',
-                ),
-              ],
+    return OnboardingRouteFrame(
+      location: '/groups/${widget.groupId}/expense/new',
+      bottomPadding: 24,
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Add shared expense')),
+        body: AsyncValueView(
+          value: editor,
+          data: (editorState) {
+            if (editorState != null && !editorState.canEditSharedExpenses) {
+              return const AppPageLayout(
+                topSafeArea: false,
+                padding: EdgeInsets.fromLTRB(20, 12, 20, 32),
+                children: [
+                  EmptyStateCard(
+                    icon: Icons.lock_outline,
+                    title: 'Only admins can add expenses',
+                    message:
+                        'Expense editing is disabled for members in this household.',
+                  ),
+                ],
+              );
+            }
+
+            return AsyncValueView(
+              value: members,
+              data: (items) {
+                if (items.isEmpty) {
+                  return const AppPageLayout(
+                    topSafeArea: false,
+                    padding: EdgeInsets.fromLTRB(20, 12, 20, 32),
+                    children: [
+                      EmptyStateCard(
+                        icon: Icons.people_alt_outlined,
+                        title: 'No members in this group',
+                        message:
+                            'Add members before recording shared expenses.',
+                      ),
+                    ],
+                  );
+                }
+
+                _ensureControllers(items);
+                return AsyncValueView(
+                  value: template,
+                  data: (value) {
+                    _applyTemplate(value, items);
+                    _payerMemberId ??= items.first.id;
+                    return _buildForm(context, items, value);
+                  },
+                );
+              },
             );
-          }
-          _ensureControllers(items);
-          _payerMemberId ??= items.first.id;
-          return _buildForm(context, items);
-        },
+          },
+        ),
       ),
     );
   }
 
-  Widget _buildForm(BuildContext context, List<GroupMemberOption> members) {
+  Widget _buildForm(
+    BuildContext context,
+    List<GroupMemberOption> members,
+    ReminderView? template,
+  ) {
     final totalAmount = double.tryParse(_totalController.text) ?? 0;
     final equalShare = members.isEmpty ? 0.0 : totalAmount / members.length;
 
     return AppPageLayout(
       topSafeArea: false,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-      header: const GradientHeader(
-        title: 'Capture a shared expense',
-        subtitle:
-            'Record the payer, split logic, and amount so balances update clearly for the whole group.',
+      header: GradientHeader(
+        title: template == null
+            ? 'Capture a shared expense'
+            : 'Add a recurring expense',
+        subtitle: template == null
+            ? 'Record the payer, split logic, and amount so balances stay clear.'
+            : 'This reminder has already filled the basics. Review and save the next cycle.',
       ),
       children: [
+        if (template != null) ...[
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.autorenew_outlined),
+              title: Text(template.title),
+              subtitle: Text(
+                template.recurrenceRule == null
+                    ? 'Recurring template'
+                    : 'Repeats ${template.recurrenceRule}',
+              ),
+            ),
+          ),
+          const SizedBox(height: 20),
+        ],
         Form(
           key: _formKey,
           child: Column(
@@ -287,7 +393,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
               const SectionHeading(
                 title: 'Notes',
                 subtitle:
-                    'Add any useful context like a bill reference or explanation.',
+                    'Keep any bill reference or context short and useful.',
               ),
               Card(
                 child: Padding(
@@ -303,9 +409,68 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              FilledButton(
-                onPressed: _isSaving ? null : () => _save(members),
-                child: Text(_isSaving ? 'Saving...' : 'Save expense'),
+              const SectionHeading(
+                title: 'Repeat this expense',
+                subtitle:
+                    'Optional for rent, utilities, internet, and other regular shared bills.',
+              ),
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        value: _repeatExpense,
+                        onChanged: (value) =>
+                            setState(() => _repeatExpense = value),
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Save as recurring bill reminder'),
+                      ),
+                      if (_repeatExpense) ...[
+                        const SizedBox(height: 12),
+                        SegmentedButton<String>(
+                          showSelectedIcon: false,
+                          segments: const [
+                            ButtonSegment(
+                              value: 'weekly',
+                              label: Text('Weekly'),
+                            ),
+                            ButtonSegment(
+                              value: 'monthly',
+                              label: Text('Monthly'),
+                            ),
+                          ],
+                          selected: {_recurrenceRule},
+                          onSelectionChanged: (selection) {
+                            setState(() => _recurrenceRule = selection.first);
+                          },
+                        ),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: Text(
+                            'Next reminder: ${AppFormatters.date(_shiftDueAt(_expenseDate, _recurrenceRule))}',
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              OnboardingTarget(
+                targetId: OnboardingStepIds.groupExpenseSave,
+                borderRadius: 20,
+                child: FilledButton(
+                  onPressed: _isSaving ? null : () => _save(members),
+                  child: Text(_isSaving ? 'Saving...' : 'Save expense'),
+                ),
               ),
             ],
           ),
@@ -318,6 +483,35 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
     for (final member in members) {
       _splitControllers.putIfAbsent(member.id, () => TextEditingController());
     }
+  }
+
+  void _applyTemplate(ReminderView? template, List<GroupMemberOption> members) {
+    if (_templateApplied || template == null) {
+      return;
+    }
+
+    _titleController.text = template.title;
+    _notesController.text = template.body ?? '';
+    if (template.categoryHint?.trim().isNotEmpty == true) {
+      _category = template.categoryHint!;
+    }
+    if (template.amountHint != null && template.amountHint! > 0) {
+      _totalController.text = template.amountHint!.toStringAsFixed(2);
+    }
+    if (template.payerMemberId != null &&
+        members.any((member) => member.id == template.payerMemberId)) {
+      _payerMemberId = template.payerMemberId;
+    }
+    if (template.splitTypeHint != null &&
+        AppConstants.splitTypes.contains(template.splitTypeHint)) {
+      _splitType = template.splitTypeHint!;
+    }
+    if (template.recurrenceRule != null &&
+        AppConstants.recurringFrequencies.contains(template.recurrenceRule)) {
+      _recurrenceRule = template.recurrenceRule!;
+      _repeatExpense = true;
+    }
+    _templateApplied = true;
   }
 
   Future<void> _pickDate() async {
@@ -333,7 +527,11 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
   }
 
   Future<void> _save(List<GroupMemberOption> members) async {
+    FocusScope.of(context).unfocus();
     if (!_formKey.currentState!.validate()) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Check the highlighted fields first.')),
+      );
       return;
     }
     if (_payerMemberId == null) {
@@ -408,7 +606,7 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
 
     setState(() => _isSaving = true);
     try {
-      await ref
+      final expenseId = await ref
           .read(expenseRepositoryProvider)
           .addExpense(
             groupId: widget.groupId,
@@ -422,7 +620,109 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
             memberShares: shares,
             percentages: percentages,
           );
+
+      String? helperText;
+      if (_repeatExpense && widget.templateReminderId == null) {
+        final reminderId = await ref
+            .read(expenseRepositoryProvider)
+            .createReminder(
+              groupId: widget.groupId,
+              expenseId: expenseId,
+              title: _titleController.text,
+              body: _notesController.text,
+              kind: 'recurring_bill',
+              recurrenceRule: _recurrenceRule,
+              categoryHint: _category,
+              amountHint: totalAmount,
+              payerMemberId: _payerMemberId,
+              splitTypeHint: _splitType,
+              dueAt: _shiftDueAt(_expenseDate, _recurrenceRule),
+              notificationsEnabled: true,
+            );
+        final scheduled = await ref
+            .read(notificationServiceProvider)
+            .scheduleReminder(
+              id: reminderId,
+              title: _titleController.text.trim(),
+              body: 'Recurring $_category reminder',
+              dueAt: _shiftDueAt(_expenseDate, _recurrenceRule),
+            );
+        if (!scheduled) {
+          await ref
+              .read(expenseRepositoryProvider)
+              .setReminderNotifications(reminderId, false);
+        }
+        helperText =
+            'Recurring ${_recurrenceRule.replaceAll('_', ' ')} reminder saved.';
+      } else if (widget.templateReminderId != null) {
+        final advanced = await ref
+            .read(expenseRepositoryProvider)
+            .advanceRecurringReminder(widget.templateReminderId!);
+        if (advanced != null && advanced.notificationsEnabled) {
+          await ref
+              .read(notificationServiceProvider)
+              .scheduleReminder(
+                id: advanced.id,
+                title: advanced.title,
+                body: advanced.body?.isNotEmpty == true
+                    ? advanced.body!
+                    : advanced.title,
+                dueAt: advanced.dueAt,
+              );
+        }
+        helperText = 'Template advanced to the next cycle.';
+      }
+
+      _invalidateGroupData();
+
+      if (!mounted) {
+        return;
+      }
+
+      final normalizedShares = _normalizeShares(shares, totalAmount);
+      final summaryLines = <ReceiptSummaryLine>[
+        ReceiptSummaryLine(
+          label: 'Paid by',
+          value: members
+              .firstWhere((member) => member.id == _payerMemberId)
+              .name,
+        ),
+        ReceiptSummaryLine(label: 'Split', value: _splitType),
+        for (final member in members)
+          if (member.id != _payerMemberId)
+            ReceiptSummaryLine(
+              label: '${member.name} owes',
+              value: AppFormatters.currency(normalizedShares[member.id] ?? 0),
+            ),
+      ];
+
+      try {
+        await showReceiptSummarySheet(
+          context: context,
+          title: 'Expense saved',
+          subtitle: _titleController.text.trim(),
+          totalLabel: 'Total amount',
+          totalValue: AppFormatters.currency(totalAmount),
+          lines: summaryLines,
+          helperText: helperText,
+          shareText: _buildShareText(members, normalizedShares, totalAmount),
+        );
+      } catch (_) {
+        if (mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('Expense saved.')));
+        }
+      }
+      final nextLocation = await ref
+          .read(onboardingFlowProvider.notifier)
+          .advanceForAction(OnboardingActionIds.saveExpense);
+
       if (mounted) {
+        if (nextLocation != null) {
+          context.go(nextLocation);
+          return;
+        }
         Navigator.of(context).pop();
       }
     } catch (error) {
@@ -437,4 +737,75 @@ class _AddExpenseScreenState extends ConsumerState<AddExpenseScreen> {
       }
     }
   }
+
+  Map<String, double> _normalizeShares(
+    Map<String, double> shares,
+    double totalAmount,
+  ) {
+    final sum = shares.values.fold(0.0, (total, value) => total + value);
+    if (sum == 0) {
+      return shares;
+    }
+
+    final normalized = <String, double>{};
+    final entries = shares.entries.toList();
+    var running = 0.0;
+
+    for (var index = 0; index < entries.length; index++) {
+      final entry = entries[index];
+      if (index == entries.length - 1) {
+        normalized[entry.key] = _round(totalAmount - running);
+      } else {
+        final value = _round(entry.value / sum * totalAmount);
+        normalized[entry.key] = value;
+        running += value;
+      }
+    }
+    return normalized;
+  }
+
+  String _buildShareText(
+    List<GroupMemberOption> members,
+    Map<String, double> normalizedShares,
+    double totalAmount,
+  ) {
+    final payerName = members
+        .firstWhere((member) => member.id == _payerMemberId)
+        .name;
+
+    final lines = [
+      'HatiCart expense summary',
+      _titleController.text.trim(),
+      'Total: ${AppFormatters.currency(totalAmount)}',
+      'Paid by: $payerName',
+      'Split: $_splitType',
+      for (final member in members)
+        if (member.id != _payerMemberId)
+          '${member.name} owes ${AppFormatters.currency(normalizedShares[member.id] ?? 0)}',
+    ];
+    return lines.join('\n');
+  }
+
+  DateTime _shiftDueAt(DateTime dueAt, String rule) {
+    return advanceReminderCycle(dueAt, rule);
+  }
+
+  void _invalidateGroupData() {
+    ref.invalidate(groupSummariesProvider);
+    ref.invalidate(groupEditorProvider(widget.groupId));
+    ref.invalidate(groupMembersProvider(widget.groupId));
+    ref.invalidate(groupExpensesProvider(widget.groupId));
+    ref.invalidate(allExpensesProvider);
+    ref.invalidate(groupBalancesProvider(widget.groupId));
+    ref.invalidate(allBalanceSummariesProvider);
+    ref.invalidate(groupPaymentHistoryProvider(widget.groupId));
+    ref.invalidate(householdActivityProvider(widget.groupId));
+    ref.invalidate(annualFootprintProvider(widget.groupId));
+    ref.invalidate(groupRemindersProvider(widget.groupId));
+    if (widget.templateReminderId != null) {
+      ref.invalidate(reminderTemplateProvider(widget.templateReminderId!));
+    }
+  }
+
+  double _round(double value) => (value * 100).round() / 100;
 }

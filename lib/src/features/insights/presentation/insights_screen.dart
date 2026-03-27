@@ -29,7 +29,7 @@ class InsightsScreen extends ConsumerWidget {
       return const AppPageLayout(
         header: GradientHeader(
           title: 'Insights',
-          subtitle: 'A quick view of your trends.',
+          subtitle: 'A quick read on your trends.',
         ),
         children: [AppLoadingState(label: 'Loading insights')],
       );
@@ -39,7 +39,7 @@ class InsightsScreen extends ConsumerWidget {
       return AppPageLayout(
         header: const GradientHeader(
           title: 'Insights',
-          subtitle: 'A quick view of your trends.',
+          subtitle: 'A quick read on your trends.',
         ),
         children: [AppErrorState(message: 'Could not load insights.')],
       );
@@ -53,17 +53,25 @@ class InsightsScreen extends ConsumerWidget {
       return const AppPageLayout(
         header: GradientHeader(
           title: 'Insights',
-          subtitle: 'A quick view of your trends.',
+          subtitle: 'A quick read on your trends.',
         ),
         children: [
           EmptyStateCard(
             icon: Icons.bar_chart_outlined,
-            title: 'No data yet',
-            message: 'Add grocery prices or household expenses to see trends.',
+            title: 'No insights yet',
+            message: 'Add prices or expenses to unlock trends.',
           ),
         ],
       );
     }
+
+    final now = DateTime.now();
+    final weeklyTotal = allEntries
+        .where((entry) => entry.purchasedAt.isAfter(now.subtract(const Duration(days: 7))))
+        .fold<double>(0, (sum, entry) => sum + entry.price);
+    final monthlyTotal = allEntries
+        .where((entry) => entry.purchasedAt.isAfter(now.subtract(const Duration(days: 30))))
+        .fold<double>(0, (sum, entry) => sum + entry.price);
 
     final groceryByCategory = groupBy(
       allEntries.where(
@@ -71,106 +79,118 @@ class InsightsScreen extends ConsumerWidget {
       ),
       (entry) => entry.category!,
     );
-    final categoryTotals =
-        groceryByCategory.entries
-            .map(
-              (entry) => MapEntry(
-                entry.key,
-                entry.value.fold(0.0, (sum, row) => sum + row.price),
-              ),
-            )
-            .toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
+    final topCategory = groceryByCategory.entries
+        .map(
+          (entry) => MapEntry(
+            entry.key,
+            entry.value.fold<double>(0, (sum, row) => sum + row.price),
+          ),
+        )
+        .sorted((a, b) => b.value.compareTo(a.value))
+        .firstOrNull;
 
-    final payerTotals =
-        groupBy(allExpenses, (expense) => expense.payerName).entries
-            .map(
-              (entry) => MapEntry(
-                entry.key,
-                entry.value.fold(0.0, (sum, row) => sum + row.totalAmount),
-              ),
-            )
-            .toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
+    final storeWins = allComparisons.fold<Map<String, int>>({}, (map, item) {
+      map[item.cheapestStoreName] = (map[item.cheapestStoreName] ?? 0) + 1;
+      return map;
+    }).entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final cheapestStore = storeWins.firstOrNull;
 
-    final storeWins =
-        allComparisons
-            .fold<Map<String, int>>({}, (map, item) {
-              map[item.cheapestStoreName] =
-                  (map[item.cheapestStoreName] ?? 0) + 1;
-              return map;
-            })
-            .entries
-            .toList()
-          ..sort((a, b) => b.value.compareTo(a.value));
+    final biggestIncrease = allComparisons
+        .where((item) => item.hasIncrease)
+        .sorted((a, b) => b.changeVsPrevious.compareTo(a.changeVsPrevious))
+        .firstOrNull;
 
-    final expensiveItems = [...allComparisons]
-      ..sort((a, b) => b.latestPrice.compareTo(a.latestPrice));
+    final frequentItem = groupBy(allEntries, (entry) => entry.itemId).entries
+        .sorted((a, b) => b.value.length.compareTo(a.value.length))
+        .firstOrNull;
+    final frequentItemInsight = frequentItem == null
+        ? null
+        : allComparisons.firstWhereOrNull(
+            (item) => item.itemId == frequentItem.key,
+          );
 
     return AppPageLayout(
       header: const GradientHeader(
         title: 'Insights',
-        subtitle: 'A quick view of your trends.',
+        subtitle: 'A quick read on your trends.',
       ),
       children: [
         ResponsiveWrapGrid(
           maxColumns: 2,
           children: [
             MetricCard(
-              label: 'Price logs',
-              value: '${allEntries.length}',
-              icon: Icons.receipt_long_outlined,
+              label: 'This week',
+              value: AppFormatters.currency(weeklyTotal),
+              icon: Icons.shopping_bag_outlined,
             ),
             MetricCard(
-              label: 'Categories',
-              value: '${categoryTotals.length}',
+              label: 'This month',
+              value: AppFormatters.currency(monthlyTotal),
+              icon: Icons.calendar_month_outlined,
+            ),
+            MetricCard(
+              label: 'Top category',
+              value: topCategory?.key ?? 'None yet',
               icon: Icons.category_outlined,
-            ),
-            MetricCard(
-              label: 'Shared expenses',
-              value: '${allExpenses.length}',
-              icon: Icons.groups_outlined,
+              caption: topCategory == null
+                  ? null
+                  : AppFormatters.currency(topCategory.value),
             ),
             MetricCard(
               label: 'Store leader',
-              value: storeWins.isEmpty ? 'None' : storeWins.first.key,
+              value: cheapestStore?.key ?? 'None yet',
               icon: Icons.storefront_outlined,
+              caption: cheapestStore == null
+                  ? null
+                  : '${cheapestStore.value} wins',
             ),
           ],
         ),
         const SizedBox(height: 20),
-        const SectionHeading(title: 'Spending by category'),
-        if (categoryTotals.isEmpty)
+        const SectionHeading(title: 'Quick reads'),
+        if (biggestIncrease == null &&
+            frequentItemInsight == null &&
+            topCategory == null)
           const EmptyStateCard(
-            icon: Icons.category_outlined,
-            title: 'No categories yet',
-            message: 'Add more grocery entries to see category spend.',
+            icon: Icons.lightbulb_outline,
+            title: 'No reads yet',
+            message: 'Track a few more prices to surface insights.',
           )
-        else
-          ...categoryTotals
-              .take(5)
-              .map(
-                (item) => Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    title: Text(item.key),
-                    trailing: Text(
-                      AppFormatters.currency(item.value),
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                ),
+        else ...[
+          if (biggestIncrease != null)
+            _InsightCard(
+              title: '${biggestIncrease.label} increased',
+              subtitle:
+                  'Latest jump: ${AppFormatters.currency(biggestIncrease.changeVsPrevious.abs())}',
+              trailing: 'Cheapest at ${biggestIncrease.cheapestStoreName}',
+            ),
+          if (frequentItemInsight != null)
+            _InsightCard(
+              title: 'Best store for ${frequentItemInsight.label}',
+              subtitle: frequentItemInsight.cheapestStoreName,
+              trailing: AppFormatters.currency(
+                frequentItemInsight.cheapestPrice,
               ),
+            ),
+          if (topCategory != null)
+            _InsightCard(
+              title: '${topCategory.key} leads spending',
+              subtitle: 'Most spent grocery category this month',
+              trailing: AppFormatters.currency(topCategory.value),
+            ),
+        ],
         const SizedBox(height: 20),
         const SectionHeading(title: 'Most expensive items'),
-        if (expensiveItems.isEmpty)
+        if (allComparisons.isEmpty)
           const EmptyStateCard(
             icon: Icons.shopping_cart_outlined,
             title: 'No items yet',
-            message: 'Track prices to see the most expensive items.',
+            message: 'Track prices to see which items cost most.',
           )
         else
-          ...expensiveItems
+          ...allComparisons
+              .sorted((a, b) => b.latestPrice.compareTo(a.latestPrice))
               .take(5)
               .map(
                 (item) => Card(
@@ -187,14 +207,24 @@ class InsightsScreen extends ConsumerWidget {
               ),
         const SizedBox(height: 20),
         const SectionHeading(title: 'Top payers'),
-        if (payerTotals.isEmpty)
+        if (allExpenses.isEmpty)
           const EmptyStateCard(
             icon: Icons.person_outline,
             title: 'No payer history',
-            message: 'Add a shared expense to see who has paid most often.',
+            message: 'Add a shared expense to see payer trends.',
           )
         else
-          ...payerTotals
+          ...groupBy(allExpenses, (expense) => expense.payerName).entries
+              .map(
+                (entry) => MapEntry(
+                  entry.key,
+                  entry.value.fold<double>(
+                    0,
+                    (sum, row) => sum + row.totalAmount,
+                  ),
+                ),
+              )
+              .sorted((a, b) => b.value.compareTo(a.value))
               .take(5)
               .map(
                 (item) => Card(
@@ -208,31 +238,37 @@ class InsightsScreen extends ConsumerWidget {
                   ),
                 ),
               ),
-        const SizedBox(height: 20),
-        const SectionHeading(title: 'Cheapest store wins'),
-        if (storeWins.isEmpty)
-          const EmptyStateCard(
-            icon: Icons.store_outlined,
-            title: 'No store data',
-            message: 'Track more prices to see which store wins most often.',
-          )
-        else
-          ...storeWins
-              .take(5)
-              .map(
-                (item) => Card(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  child: ListTile(
-                    title: Text(item.key),
-                    trailing: Text(
-                      '${item.value}',
-                      style: Theme.of(context).textTheme.titleSmall,
-                    ),
-                  ),
-                ),
-              ),
         const AdBanner(),
       ],
+    );
+  }
+}
+
+class _InsightCard extends StatelessWidget {
+  const _InsightCard({
+    required this.title,
+    required this.subtitle,
+    required this.trailing,
+  });
+
+  final String title;
+  final String subtitle;
+  final String trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        contentPadding: const EdgeInsets.all(16),
+        title: Text(title),
+        subtitle: Text(subtitle),
+        trailing: Text(
+          trailing,
+          style: Theme.of(context).textTheme.labelLarge,
+          textAlign: TextAlign.end,
+        ),
+      ),
     );
   }
 }

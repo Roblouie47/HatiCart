@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/formatters/app_formatters.dart';
 import '../../../core/services/notification_service.dart';
@@ -9,6 +10,7 @@ import '../../../core/widgets/empty_state_card.dart';
 import '../../../core/widgets/gradient_header.dart';
 import '../../../core/widgets/section_heading.dart';
 import '../application/group_providers.dart';
+import '../domain/group_models.dart';
 
 class RemindersScreen extends ConsumerWidget {
   const RemindersScreen({super.key, required this.groupId});
@@ -24,7 +26,7 @@ class RemindersScreen extends ConsumerWidget {
         title: const Text('Reminders'),
         actions: [
           IconButton(
-            onPressed: () => _showCreateReminderDialog(context, ref),
+            onPressed: () => _openReminderForm(context, ref),
             icon: const Icon(Icons.add_alert_outlined),
           ),
         ],
@@ -32,66 +34,92 @@ class RemindersScreen extends ConsumerWidget {
       body: AsyncValueView(
         value: reminders,
         data: (items) {
-          if (items.isEmpty) {
-            return AppPageLayout(
-              topSafeArea: false,
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-              children: [
-                EmptyStateCard(
-                  icon: Icons.notifications_none_outlined,
-                  title: 'No reminders yet',
-                  message:
-                      'Create a reminder for unpaid balances, rent due dates, or planned grocery runs.',
-                  actionLabel: 'Create reminder',
-                  onAction: () => _showCreateReminderDialog(context, ref),
-                ),
-              ],
-            );
-          }
+          final visibleItems =
+              items
+                  .where(
+                    (reminder) =>
+                        !reminder.isCompleted ||
+                        reminder.recurrenceRule != null,
+                  )
+                  .toList()
+                ..sort((a, b) => a.dueAt.compareTo(b.dueAt));
 
           return AppPageLayout(
             topSafeArea: false,
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 110),
             header: GradientHeader(
               title: 'Scheduled reminders',
-              subtitle:
-                  'Keep balances, due dates, and shopping plans visible without spamming users.',
+              subtitle: 'Keep due items and recurring cycles easy to track.',
               trailing: FilledButton.tonalIcon(
-                onPressed: () => _showCreateReminderDialog(context, ref),
+                onPressed: () => _openReminderForm(context, ref),
                 icon: const Icon(Icons.add_alert_outlined),
                 label: const Text('New reminder'),
               ),
             ),
             children: [
               const SectionHeading(
-                title: 'Upcoming reminders',
-                subtitle:
-                    'Only local reminders you create inside the app appear here.',
+                title: 'Quick presets',
+                subtitle: 'Use the most helpful reminder shortcuts.',
               ),
-              for (final reminder in items)
-                Card(
-                  margin: const EdgeInsets.only(bottom: 12),
-                  child: CheckboxListTile(
-                    value: reminder.isCompleted,
-                    onChanged: (value) async {
-                      final completed = value ?? false;
-                      await ref
-                          .read(expenseRepositoryProvider)
-                          .toggleReminder(reminder.id, completed);
-                      if (completed) {
-                        await ref
-                            .read(notificationServiceProvider)
-                            .cancelReminder(reminder.id);
-                      }
-                    },
-                    title: Text(reminder.title),
-                    subtitle: Text(
-                      '${AppFormatters.dateTime(reminder.dueAt)}${reminder.body == null || reminder.body!.isEmpty ? '' : '\n${reminder.body}'}${reminder.expenseTitle == null ? '' : '\nExpense: ${reminder.expenseTitle}'}',
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  ActionChip(
+                    avatar: const Icon(Icons.account_balance_wallet_outlined),
+                    label: const Text('Unpaid balance'),
+                    onPressed: () => _createBalanceReminder(context, ref),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.autorenew_outlined),
+                    label: const Text('Monthly bill'),
+                    onPressed: () => _openReminderForm(
+                      context,
+                      ref,
+                      initialKind: 'recurring_bill',
+                      initialRecurrenceRule: 'monthly',
                     ),
-                    controlAffinity: ListTileControlAffinity.leading,
-                    secondary: reminder.notificationsEnabled
-                        ? const Icon(Icons.notifications_active_outlined)
-                        : const Icon(Icons.notifications_off_outlined),
+                  ),
+                  ActionChip(
+                    avatar: const Icon(Icons.shopping_basket_outlined),
+                    label: const Text('Restock'),
+                    onPressed: () => _openReminderForm(
+                      context,
+                      ref,
+                      initialKind: 'restock',
+                      initialRecurrenceRule: 'weekly',
+                      initialTitle: 'Restock essentials',
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 20),
+              const SectionHeading(title: 'Upcoming reminders'),
+              if (visibleItems.isEmpty)
+                EmptyStateCard(
+                  icon: Icons.notifications_none_outlined,
+                  title: 'No reminders yet',
+                  message: 'Create one reminder to get started.',
+                  actionLabel: 'Create reminder',
+                  onAction: () => _openReminderForm(context, ref),
+                )
+              else
+                ...visibleItems.map(
+                  (reminder) => _ReminderCard(
+                    reminder: reminder,
+                    onTap: () => _openReminderForm(
+                      context,
+                      ref,
+                      reminderId: reminder.id,
+                    ),
+                    onToggleNotifications: () =>
+                        _toggleNotifications(context, ref, reminder),
+                    onComplete: () => _completeReminder(context, ref, reminder),
+                    onCreateFromTemplate: reminder.isRecurringBill
+                        ? () => context.push(
+                            '/groups/$groupId/expense/new?template=${reminder.id}',
+                          )
+                        : null,
                   ),
                 ),
             ],
@@ -99,168 +127,348 @@ class RemindersScreen extends ConsumerWidget {
         },
       ),
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _showCreateReminderDialog(context, ref),
+        onPressed: () => _openReminderForm(context, ref),
         icon: const Icon(Icons.add),
         label: const Text('Reminder'),
       ),
     );
   }
 
-  Future<void> _showCreateReminderDialog(
+  Future<void> _openReminderForm(
+    BuildContext context,
+    WidgetRef ref, {
+    String? reminderId,
+    String? initialKind,
+    String? initialRecurrenceRule,
+    String? initialTitle,
+  }) async {
+    final path = reminderId == null
+        ? '/groups/$groupId/reminders/new'
+        : '/groups/$groupId/reminders/$reminderId';
+    final query = <String, String>{
+      ...?initialKind == null ? null : {'kind': initialKind},
+      ...?initialRecurrenceRule == null
+          ? null
+          : {'recurrence': initialRecurrenceRule},
+      ...?initialTitle == null || initialTitle.trim().isEmpty
+          ? null
+          : {'title': initialTitle},
+    };
+    final location = query.isEmpty
+        ? path
+        : Uri(path: path, queryParameters: query).toString();
+
+    final result = await context.push<String>(location);
+    ref.invalidate(groupRemindersProvider(groupId));
+    if (result != null && context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(result)));
+    }
+  }
+
+  Future<void> _completeReminder(
+    BuildContext context,
+    WidgetRef ref,
+    ReminderView reminder,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (reminder.recurrenceRule != null) {
+        final advanced = await ref
+            .read(expenseRepositoryProvider)
+            .advanceRecurringReminder(reminder.id);
+        if (advanced == null) {
+          messenger.showSnackBar(
+            const SnackBar(content: Text('Could not move to the next cycle.')),
+          );
+          return;
+        }
+
+        if (advanced.notificationsEnabled) {
+          final scheduled = await ref
+              .read(notificationServiceProvider)
+              .scheduleReminder(
+                id: advanced.id,
+                title: advanced.title,
+                body: advanced.body?.trim().isNotEmpty == true
+                    ? advanced.body!.trim()
+                    : advanced.title,
+                dueAt: advanced.dueAt,
+              );
+          if (!scheduled) {
+            await ref
+                .read(expenseRepositoryProvider)
+                .setReminderNotifications(advanced.id, false);
+          }
+        } else {
+          await ref
+              .read(notificationServiceProvider)
+              .cancelReminder(advanced.id);
+        }
+
+        ref.invalidate(groupRemindersProvider(groupId));
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              'Next cycle set for ${AppFormatters.dateTime(advanced.dueAt)}.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      await ref
+          .read(expenseRepositoryProvider)
+          .toggleReminder(reminder.id, true);
+      await ref.read(notificationServiceProvider).cancelReminder(reminder.id);
+      ref.invalidate(groupRemindersProvider(groupId));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Reminder marked done.')),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not update reminder: $error')),
+      );
+    }
+  }
+
+  Future<void> _toggleNotifications(
+    BuildContext context,
+    WidgetRef ref,
+    ReminderView reminder,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      if (reminder.notificationsEnabled) {
+        await ref
+            .read(expenseRepositoryProvider)
+            .setReminderNotifications(reminder.id, false);
+        await ref.read(notificationServiceProvider).cancelReminder(reminder.id);
+        ref.invalidate(groupRemindersProvider(groupId));
+        messenger.showSnackBar(
+          const SnackBar(content: Text('Reminder alerts turned off.')),
+        );
+        return;
+      }
+
+      if (!reminder.dueAt.isAfter(DateTime.now())) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Move the reminder to a future time first.'),
+          ),
+        );
+        return;
+      }
+
+      final scheduled = await ref
+          .read(notificationServiceProvider)
+          .scheduleReminder(
+            id: reminder.id,
+            title: reminder.title,
+            body: reminder.body?.trim().isNotEmpty == true
+                ? reminder.body!.trim()
+                : reminder.title,
+            dueAt: reminder.dueAt,
+          );
+      if (!scheduled) {
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Notification permission is not available.'),
+          ),
+        );
+        return;
+      }
+
+      await ref
+          .read(expenseRepositoryProvider)
+          .setReminderNotifications(reminder.id, true);
+      ref.invalidate(groupRemindersProvider(groupId));
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Reminder alerts turned on.')),
+      );
+    } catch (error) {
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not update alerts: $error')),
+      );
+    }
+  }
+
+  Future<void> _createBalanceReminder(
     BuildContext context,
     WidgetRef ref,
   ) async {
-    final titleController = TextEditingController();
-    final bodyController = TextEditingController();
-    DateTime dueAt = DateTime.now().add(const Duration(days: 1));
-    var notificationsEnabled = true;
-
-    final result = await showDialog<_ReminderDraft>(
-      context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: const Text('Create reminder'),
-              content: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextField(
-                      controller: titleController,
-                      decoration: const InputDecoration(labelText: 'Title'),
-                    ),
-                    const SizedBox(height: 12),
-                    TextField(
-                      controller: bodyController,
-                      maxLines: 3,
-                      decoration: const InputDecoration(labelText: 'Details'),
-                    ),
-                    const SizedBox(height: 12),
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Due date'),
-                      subtitle: Text(AppFormatters.dateTime(dueAt)),
-                      trailing: IconButton(
-                        onPressed: () async {
-                          final pickedDate = await showDatePicker(
-                            context: context,
-                            initialDate: dueAt,
-                            firstDate: DateTime.now().subtract(
-                              const Duration(days: 30),
-                            ),
-                            lastDate: DateTime.now().add(
-                              const Duration(days: 365),
-                            ),
-                          );
-                          if (pickedDate == null || !context.mounted) {
-                            return;
-                          }
-                          final pickedTime = await showTimePicker(
-                            context: context,
-                            initialTime: TimeOfDay.fromDateTime(dueAt),
-                          );
-                          if (pickedTime == null) {
-                            return;
-                          }
-                          setState(() {
-                            dueAt = DateTime(
-                              pickedDate.year,
-                              pickedDate.month,
-                              pickedDate.day,
-                              pickedTime.hour,
-                              pickedTime.minute,
-                            );
-                          });
-                        },
-                        icon: const Icon(Icons.calendar_today_outlined),
-                      ),
-                    ),
-                    SwitchListTile(
-                      value: notificationsEnabled,
-                      onChanged: (value) =>
-                          setState(() => notificationsEnabled = value),
-                      contentPadding: EdgeInsets.zero,
-                      title: const Text('Schedule local notification'),
-                    ),
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  onPressed: () {
-                    if (titleController.text.trim().isEmpty) {
-                      return;
-                    }
-                    Navigator.of(context).pop(
-                      _ReminderDraft(
-                        title: titleController.text.trim(),
-                        body: bodyController.text.trim(),
-                        dueAt: dueAt,
-                        notificationsEnabled: notificationsEnabled,
-                      ),
-                    );
-                  },
-                  child: const Text('Save'),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    titleController.dispose();
-    bodyController.dispose();
-
-    if (result == null) {
-      return;
-    }
-
+    final messenger = ScaffoldMessenger.of(context);
     try {
+      final balances = await ref.read(groupBalancesProvider(groupId).future);
+      if (balances.isEmpty) {
+        messenger.showSnackBar(
+          const SnackBar(content: Text('No unpaid balances to remind yet.')),
+        );
+        return;
+      }
+
+      final topBalance = balances.first;
+      final dueAt = DateTime.now().add(const Duration(days: 2));
+      final title = 'Follow up: ${topBalance.plainLanguageLabel}';
+      final body = 'Amount: ${AppFormatters.currency(topBalance.amount)}';
+
       final reminderId = await ref
           .read(expenseRepositoryProvider)
           .createReminder(
             groupId: groupId,
-            title: result.title,
-            body: result.body,
-            dueAt: result.dueAt,
-            notificationsEnabled: result.notificationsEnabled,
+            title: title,
+            body: body,
+            kind: 'balance',
+            dueAt: dueAt,
+            notificationsEnabled: true,
           );
-      if (result.notificationsEnabled) {
+      final scheduled = await ref
+          .read(notificationServiceProvider)
+          .scheduleReminder(
+            id: reminderId,
+            title: title,
+            body: body,
+            dueAt: dueAt,
+          );
+      if (!scheduled) {
         await ref
-            .read(notificationServiceProvider)
-            .scheduleReminder(
-              id: reminderId,
-              title: result.title,
-              body: result.body.isEmpty ? result.title : result.body,
-              dueAt: result.dueAt,
-            );
+            .read(expenseRepositoryProvider)
+            .setReminderNotifications(reminderId, false);
       }
+
+      ref.invalidate(groupRemindersProvider(groupId));
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            scheduled
+                ? 'Balance reminder saved.'
+                : 'Reminder saved without notification.',
+          ),
+        ),
+      );
     } catch (error) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Could not create reminder: $error')),
-        );
-      }
+      messenger.showSnackBar(
+        SnackBar(content: Text('Could not create reminder: $error')),
+      );
     }
   }
 }
 
-class _ReminderDraft {
-  const _ReminderDraft({
-    required this.title,
-    required this.body,
-    required this.dueAt,
-    required this.notificationsEnabled,
+class _ReminderCard extends StatelessWidget {
+  const _ReminderCard({
+    required this.reminder,
+    required this.onTap,
+    required this.onToggleNotifications,
+    required this.onComplete,
+    required this.onCreateFromTemplate,
   });
 
-  final String title;
-  final String body;
-  final DateTime dueAt;
-  final bool notificationsEnabled;
+  final ReminderView reminder;
+  final VoidCallback onTap;
+  final VoidCallback onToggleNotifications;
+  final VoidCallback onComplete;
+  final VoidCallback? onCreateFromTemplate;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final isPastDue = reminder.dueAt.isBefore(DateTime.now());
+
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Icon(
+                    reminder.isRecurringBill
+                        ? Icons.autorenew_outlined
+                        : reminder.isRestockReminder
+                        ? Icons.shopping_basket_outlined
+                        : reminder.isBalanceReminder
+                        ? Icons.account_balance_wallet_outlined
+                        : Icons.notifications_none_outlined,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      reminder.title,
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ),
+                  IconButton(
+                    onPressed: onToggleNotifications,
+                    icon: Icon(
+                      reminder.notificationsEnabled
+                          ? Icons.notifications_active_outlined
+                          : Icons.notifications_off_outlined,
+                    ),
+                    tooltip: reminder.notificationsEnabled
+                        ? 'Turn alerts off'
+                        : 'Turn alerts on',
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Text(
+                '${AppFormatters.dateTime(reminder.dueAt)}${reminder.recurrenceRule == null ? '' : ' | ${reminder.recurrenceRule}'}',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: isPastDue
+                      ? theme.colorScheme.error
+                      : theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if ((reminder.body ?? '').trim().isNotEmpty) ...[
+                const SizedBox(height: 6),
+                Text(
+                  reminder.body!,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+              if (reminder.amountHint != null ||
+                  reminder.expenseTitle != null) ...[
+                const SizedBox(height: 8),
+                Text(
+                  [
+                    if (reminder.amountHint != null)
+                      AppFormatters.currency(reminder.amountHint!),
+                    if (reminder.expenseTitle != null) reminder.expenseTitle!,
+                  ].join(' | '),
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  FilledButton.tonal(
+                    onPressed: onComplete,
+                    child: Text(
+                      reminder.recurrenceRule == null ? 'Done' : 'Next cycle',
+                    ),
+                  ),
+                  if (onCreateFromTemplate != null)
+                    OutlinedButton(
+                      onPressed: onCreateFromTemplate,
+                      child: const Text('Use template'),
+                    ),
+                  OutlinedButton(onPressed: onTap, child: const Text('Edit')),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }

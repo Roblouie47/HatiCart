@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-class AppScaffold extends StatelessWidget {
+import '../../features/onboarding/presentation/widgets/onboarding_guide.dart';
+
+class AppScaffold extends ConsumerWidget {
   const AppScaffold({super.key, required this.location, required this.child});
 
   final String location;
@@ -16,13 +19,17 @@ class AppScaffold extends StatelessWidget {
   ];
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final selectedIndex = _indexForLocation(location);
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      body: KeyedSubtree(key: ValueKey(location), child: child),
+      body: OnboardingRouteFrame(
+        location: location,
+        bottomPadding: 108,
+        child: KeyedSubtree(key: ValueKey(location), child: child),
+      ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
           color: theme.colorScheme.surface,
@@ -34,9 +41,17 @@ class AppScaffold extends StatelessWidget {
           top: false,
           child: NavigationBar(
             selectedIndex: selectedIndex,
-            onDestinationSelected: (index) {
+            onDestinationSelected: (index) async {
               final destination = _destinations[index].$3;
               if (destination != location) {
+                final canNavigate = await confirmOnboardingExitIfNeeded(
+                  context: context,
+                  ref: ref,
+                  destinationLocation: destination,
+                );
+                if (!canNavigate || !context.mounted) {
+                  return;
+                }
                 context.go(destination);
               }
             },

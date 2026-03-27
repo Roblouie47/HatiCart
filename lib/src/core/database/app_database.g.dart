@@ -381,6 +381,85 @@ class $HouseholdGroupsTable extends HouseholdGroups
     requiredDuringInsert: false,
     defaultValue: const Constant('#1F7A5C'),
   );
+  static const VerificationMeta _budgetAmountMeta = const VerificationMeta(
+    'budgetAmount',
+  );
+  @override
+  late final GeneratedColumn<double> budgetAmount = GeneratedColumn<double>(
+    'budget_amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _budgetPeriodMeta = const VerificationMeta(
+    'budgetPeriod',
+  );
+  @override
+  late final GeneratedColumn<String> budgetPeriod = GeneratedColumn<String>(
+    'budget_period',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _budgetUpdatedAtMeta = const VerificationMeta(
+    'budgetUpdatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> budgetUpdatedAt =
+      GeneratedColumn<DateTime>(
+        'budget_updated_at',
+        aliasedName,
+        true,
+        type: DriftSqlType.dateTime,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _membersCanEditSharedPricesMeta =
+      const VerificationMeta('membersCanEditSharedPrices');
+  @override
+  late final GeneratedColumn<bool> membersCanEditSharedPrices =
+      GeneratedColumn<bool>(
+        'members_can_edit_shared_prices',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("members_can_edit_shared_prices" IN (0, 1))',
+        ),
+        defaultValue: const Constant(false),
+      );
+  static const VerificationMeta _membersCanEditSharedListsMeta =
+      const VerificationMeta('membersCanEditSharedLists');
+  @override
+  late final GeneratedColumn<bool> membersCanEditSharedLists =
+      GeneratedColumn<bool>(
+        'members_can_edit_shared_lists',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("members_can_edit_shared_lists" IN (0, 1))',
+        ),
+        defaultValue: const Constant(true),
+      );
+  static const VerificationMeta _membersCanEditSharedExpensesMeta =
+      const VerificationMeta('membersCanEditSharedExpenses');
+  @override
+  late final GeneratedColumn<bool> membersCanEditSharedExpenses =
+      GeneratedColumn<bool>(
+        'members_can_edit_shared_expenses',
+        aliasedName,
+        false,
+        type: DriftSqlType.bool,
+        requiredDuringInsert: false,
+        defaultConstraints: GeneratedColumn.constraintIsAlways(
+          'CHECK ("members_can_edit_shared_expenses" IN (0, 1))',
+        ),
+        defaultValue: const Constant(true),
+      );
   static const VerificationMeta _isArchivedMeta = const VerificationMeta(
     'isArchived',
   );
@@ -413,6 +492,12 @@ class $HouseholdGroupsTable extends HouseholdGroups
     name,
     description,
     colorHex,
+    budgetAmount,
+    budgetPeriod,
+    budgetUpdatedAt,
+    membersCanEditSharedPrices,
+    membersCanEditSharedLists,
+    membersCanEditSharedExpenses,
     isArchived,
     createdAt,
   ];
@@ -456,6 +541,60 @@ class $HouseholdGroupsTable extends HouseholdGroups
         colorHex.isAcceptableOrUnknown(data['color_hex']!, _colorHexMeta),
       );
     }
+    if (data.containsKey('budget_amount')) {
+      context.handle(
+        _budgetAmountMeta,
+        budgetAmount.isAcceptableOrUnknown(
+          data['budget_amount']!,
+          _budgetAmountMeta,
+        ),
+      );
+    }
+    if (data.containsKey('budget_period')) {
+      context.handle(
+        _budgetPeriodMeta,
+        budgetPeriod.isAcceptableOrUnknown(
+          data['budget_period']!,
+          _budgetPeriodMeta,
+        ),
+      );
+    }
+    if (data.containsKey('budget_updated_at')) {
+      context.handle(
+        _budgetUpdatedAtMeta,
+        budgetUpdatedAt.isAcceptableOrUnknown(
+          data['budget_updated_at']!,
+          _budgetUpdatedAtMeta,
+        ),
+      );
+    }
+    if (data.containsKey('members_can_edit_shared_prices')) {
+      context.handle(
+        _membersCanEditSharedPricesMeta,
+        membersCanEditSharedPrices.isAcceptableOrUnknown(
+          data['members_can_edit_shared_prices']!,
+          _membersCanEditSharedPricesMeta,
+        ),
+      );
+    }
+    if (data.containsKey('members_can_edit_shared_lists')) {
+      context.handle(
+        _membersCanEditSharedListsMeta,
+        membersCanEditSharedLists.isAcceptableOrUnknown(
+          data['members_can_edit_shared_lists']!,
+          _membersCanEditSharedListsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('members_can_edit_shared_expenses')) {
+      context.handle(
+        _membersCanEditSharedExpensesMeta,
+        membersCanEditSharedExpenses.isAcceptableOrUnknown(
+          data['members_can_edit_shared_expenses']!,
+          _membersCanEditSharedExpensesMeta,
+        ),
+      );
+    }
     if (data.containsKey('is_archived')) {
       context.handle(
         _isArchivedMeta,
@@ -495,6 +634,30 @@ class $HouseholdGroupsTable extends HouseholdGroups
         DriftSqlType.string,
         data['${effectivePrefix}color_hex'],
       )!,
+      budgetAmount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}budget_amount'],
+      ),
+      budgetPeriod: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}budget_period'],
+      ),
+      budgetUpdatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}budget_updated_at'],
+      ),
+      membersCanEditSharedPrices: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}members_can_edit_shared_prices'],
+      )!,
+      membersCanEditSharedLists: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}members_can_edit_shared_lists'],
+      )!,
+      membersCanEditSharedExpenses: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}members_can_edit_shared_expenses'],
+      )!,
       isArchived: attachedDatabase.typeMapping.read(
         DriftSqlType.bool,
         data['${effectivePrefix}is_archived'],
@@ -517,6 +680,12 @@ class HouseholdGroup extends DataClass implements Insertable<HouseholdGroup> {
   final String name;
   final String? description;
   final String colorHex;
+  final double? budgetAmount;
+  final String? budgetPeriod;
+  final DateTime? budgetUpdatedAt;
+  final bool membersCanEditSharedPrices;
+  final bool membersCanEditSharedLists;
+  final bool membersCanEditSharedExpenses;
   final bool isArchived;
   final DateTime createdAt;
   const HouseholdGroup({
@@ -524,6 +693,12 @@ class HouseholdGroup extends DataClass implements Insertable<HouseholdGroup> {
     required this.name,
     this.description,
     required this.colorHex,
+    this.budgetAmount,
+    this.budgetPeriod,
+    this.budgetUpdatedAt,
+    required this.membersCanEditSharedPrices,
+    required this.membersCanEditSharedLists,
+    required this.membersCanEditSharedExpenses,
     required this.isArchived,
     required this.createdAt,
   });
@@ -536,6 +711,24 @@ class HouseholdGroup extends DataClass implements Insertable<HouseholdGroup> {
       map['description'] = Variable<String>(description);
     }
     map['color_hex'] = Variable<String>(colorHex);
+    if (!nullToAbsent || budgetAmount != null) {
+      map['budget_amount'] = Variable<double>(budgetAmount);
+    }
+    if (!nullToAbsent || budgetPeriod != null) {
+      map['budget_period'] = Variable<String>(budgetPeriod);
+    }
+    if (!nullToAbsent || budgetUpdatedAt != null) {
+      map['budget_updated_at'] = Variable<DateTime>(budgetUpdatedAt);
+    }
+    map['members_can_edit_shared_prices'] = Variable<bool>(
+      membersCanEditSharedPrices,
+    );
+    map['members_can_edit_shared_lists'] = Variable<bool>(
+      membersCanEditSharedLists,
+    );
+    map['members_can_edit_shared_expenses'] = Variable<bool>(
+      membersCanEditSharedExpenses,
+    );
     map['is_archived'] = Variable<bool>(isArchived);
     map['created_at'] = Variable<DateTime>(createdAt);
     return map;
@@ -549,6 +742,18 @@ class HouseholdGroup extends DataClass implements Insertable<HouseholdGroup> {
           ? const Value.absent()
           : Value(description),
       colorHex: Value(colorHex),
+      budgetAmount: budgetAmount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(budgetAmount),
+      budgetPeriod: budgetPeriod == null && nullToAbsent
+          ? const Value.absent()
+          : Value(budgetPeriod),
+      budgetUpdatedAt: budgetUpdatedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(budgetUpdatedAt),
+      membersCanEditSharedPrices: Value(membersCanEditSharedPrices),
+      membersCanEditSharedLists: Value(membersCanEditSharedLists),
+      membersCanEditSharedExpenses: Value(membersCanEditSharedExpenses),
       isArchived: Value(isArchived),
       createdAt: Value(createdAt),
     );
@@ -564,6 +769,18 @@ class HouseholdGroup extends DataClass implements Insertable<HouseholdGroup> {
       name: serializer.fromJson<String>(json['name']),
       description: serializer.fromJson<String?>(json['description']),
       colorHex: serializer.fromJson<String>(json['colorHex']),
+      budgetAmount: serializer.fromJson<double?>(json['budgetAmount']),
+      budgetPeriod: serializer.fromJson<String?>(json['budgetPeriod']),
+      budgetUpdatedAt: serializer.fromJson<DateTime?>(json['budgetUpdatedAt']),
+      membersCanEditSharedPrices: serializer.fromJson<bool>(
+        json['membersCanEditSharedPrices'],
+      ),
+      membersCanEditSharedLists: serializer.fromJson<bool>(
+        json['membersCanEditSharedLists'],
+      ),
+      membersCanEditSharedExpenses: serializer.fromJson<bool>(
+        json['membersCanEditSharedExpenses'],
+      ),
       isArchived: serializer.fromJson<bool>(json['isArchived']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
     );
@@ -576,6 +793,18 @@ class HouseholdGroup extends DataClass implements Insertable<HouseholdGroup> {
       'name': serializer.toJson<String>(name),
       'description': serializer.toJson<String?>(description),
       'colorHex': serializer.toJson<String>(colorHex),
+      'budgetAmount': serializer.toJson<double?>(budgetAmount),
+      'budgetPeriod': serializer.toJson<String?>(budgetPeriod),
+      'budgetUpdatedAt': serializer.toJson<DateTime?>(budgetUpdatedAt),
+      'membersCanEditSharedPrices': serializer.toJson<bool>(
+        membersCanEditSharedPrices,
+      ),
+      'membersCanEditSharedLists': serializer.toJson<bool>(
+        membersCanEditSharedLists,
+      ),
+      'membersCanEditSharedExpenses': serializer.toJson<bool>(
+        membersCanEditSharedExpenses,
+      ),
       'isArchived': serializer.toJson<bool>(isArchived),
       'createdAt': serializer.toJson<DateTime>(createdAt),
     };
@@ -586,6 +815,12 @@ class HouseholdGroup extends DataClass implements Insertable<HouseholdGroup> {
     String? name,
     Value<String?> description = const Value.absent(),
     String? colorHex,
+    Value<double?> budgetAmount = const Value.absent(),
+    Value<String?> budgetPeriod = const Value.absent(),
+    Value<DateTime?> budgetUpdatedAt = const Value.absent(),
+    bool? membersCanEditSharedPrices,
+    bool? membersCanEditSharedLists,
+    bool? membersCanEditSharedExpenses,
     bool? isArchived,
     DateTime? createdAt,
   }) => HouseholdGroup(
@@ -593,6 +828,17 @@ class HouseholdGroup extends DataClass implements Insertable<HouseholdGroup> {
     name: name ?? this.name,
     description: description.present ? description.value : this.description,
     colorHex: colorHex ?? this.colorHex,
+    budgetAmount: budgetAmount.present ? budgetAmount.value : this.budgetAmount,
+    budgetPeriod: budgetPeriod.present ? budgetPeriod.value : this.budgetPeriod,
+    budgetUpdatedAt: budgetUpdatedAt.present
+        ? budgetUpdatedAt.value
+        : this.budgetUpdatedAt,
+    membersCanEditSharedPrices:
+        membersCanEditSharedPrices ?? this.membersCanEditSharedPrices,
+    membersCanEditSharedLists:
+        membersCanEditSharedLists ?? this.membersCanEditSharedLists,
+    membersCanEditSharedExpenses:
+        membersCanEditSharedExpenses ?? this.membersCanEditSharedExpenses,
     isArchived: isArchived ?? this.isArchived,
     createdAt: createdAt ?? this.createdAt,
   );
@@ -604,6 +850,24 @@ class HouseholdGroup extends DataClass implements Insertable<HouseholdGroup> {
           ? data.description.value
           : this.description,
       colorHex: data.colorHex.present ? data.colorHex.value : this.colorHex,
+      budgetAmount: data.budgetAmount.present
+          ? data.budgetAmount.value
+          : this.budgetAmount,
+      budgetPeriod: data.budgetPeriod.present
+          ? data.budgetPeriod.value
+          : this.budgetPeriod,
+      budgetUpdatedAt: data.budgetUpdatedAt.present
+          ? data.budgetUpdatedAt.value
+          : this.budgetUpdatedAt,
+      membersCanEditSharedPrices: data.membersCanEditSharedPrices.present
+          ? data.membersCanEditSharedPrices.value
+          : this.membersCanEditSharedPrices,
+      membersCanEditSharedLists: data.membersCanEditSharedLists.present
+          ? data.membersCanEditSharedLists.value
+          : this.membersCanEditSharedLists,
+      membersCanEditSharedExpenses: data.membersCanEditSharedExpenses.present
+          ? data.membersCanEditSharedExpenses.value
+          : this.membersCanEditSharedExpenses,
       isArchived: data.isArchived.present
           ? data.isArchived.value
           : this.isArchived,
@@ -618,6 +882,14 @@ class HouseholdGroup extends DataClass implements Insertable<HouseholdGroup> {
           ..write('name: $name, ')
           ..write('description: $description, ')
           ..write('colorHex: $colorHex, ')
+          ..write('budgetAmount: $budgetAmount, ')
+          ..write('budgetPeriod: $budgetPeriod, ')
+          ..write('budgetUpdatedAt: $budgetUpdatedAt, ')
+          ..write('membersCanEditSharedPrices: $membersCanEditSharedPrices, ')
+          ..write('membersCanEditSharedLists: $membersCanEditSharedLists, ')
+          ..write(
+            'membersCanEditSharedExpenses: $membersCanEditSharedExpenses, ',
+          )
           ..write('isArchived: $isArchived, ')
           ..write('createdAt: $createdAt')
           ..write(')'))
@@ -625,8 +897,20 @@ class HouseholdGroup extends DataClass implements Insertable<HouseholdGroup> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, name, description, colorHex, isArchived, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    name,
+    description,
+    colorHex,
+    budgetAmount,
+    budgetPeriod,
+    budgetUpdatedAt,
+    membersCanEditSharedPrices,
+    membersCanEditSharedLists,
+    membersCanEditSharedExpenses,
+    isArchived,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -635,6 +919,13 @@ class HouseholdGroup extends DataClass implements Insertable<HouseholdGroup> {
           other.name == this.name &&
           other.description == this.description &&
           other.colorHex == this.colorHex &&
+          other.budgetAmount == this.budgetAmount &&
+          other.budgetPeriod == this.budgetPeriod &&
+          other.budgetUpdatedAt == this.budgetUpdatedAt &&
+          other.membersCanEditSharedPrices == this.membersCanEditSharedPrices &&
+          other.membersCanEditSharedLists == this.membersCanEditSharedLists &&
+          other.membersCanEditSharedExpenses ==
+              this.membersCanEditSharedExpenses &&
           other.isArchived == this.isArchived &&
           other.createdAt == this.createdAt);
 }
@@ -644,6 +935,12 @@ class HouseholdGroupsCompanion extends UpdateCompanion<HouseholdGroup> {
   final Value<String> name;
   final Value<String?> description;
   final Value<String> colorHex;
+  final Value<double?> budgetAmount;
+  final Value<String?> budgetPeriod;
+  final Value<DateTime?> budgetUpdatedAt;
+  final Value<bool> membersCanEditSharedPrices;
+  final Value<bool> membersCanEditSharedLists;
+  final Value<bool> membersCanEditSharedExpenses;
   final Value<bool> isArchived;
   final Value<DateTime> createdAt;
   final Value<int> rowid;
@@ -652,6 +949,12 @@ class HouseholdGroupsCompanion extends UpdateCompanion<HouseholdGroup> {
     this.name = const Value.absent(),
     this.description = const Value.absent(),
     this.colorHex = const Value.absent(),
+    this.budgetAmount = const Value.absent(),
+    this.budgetPeriod = const Value.absent(),
+    this.budgetUpdatedAt = const Value.absent(),
+    this.membersCanEditSharedPrices = const Value.absent(),
+    this.membersCanEditSharedLists = const Value.absent(),
+    this.membersCanEditSharedExpenses = const Value.absent(),
     this.isArchived = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -661,6 +964,12 @@ class HouseholdGroupsCompanion extends UpdateCompanion<HouseholdGroup> {
     required String name,
     this.description = const Value.absent(),
     this.colorHex = const Value.absent(),
+    this.budgetAmount = const Value.absent(),
+    this.budgetPeriod = const Value.absent(),
+    this.budgetUpdatedAt = const Value.absent(),
+    this.membersCanEditSharedPrices = const Value.absent(),
+    this.membersCanEditSharedLists = const Value.absent(),
+    this.membersCanEditSharedExpenses = const Value.absent(),
     this.isArchived = const Value.absent(),
     required DateTime createdAt,
     this.rowid = const Value.absent(),
@@ -672,6 +981,12 @@ class HouseholdGroupsCompanion extends UpdateCompanion<HouseholdGroup> {
     Expression<String>? name,
     Expression<String>? description,
     Expression<String>? colorHex,
+    Expression<double>? budgetAmount,
+    Expression<String>? budgetPeriod,
+    Expression<DateTime>? budgetUpdatedAt,
+    Expression<bool>? membersCanEditSharedPrices,
+    Expression<bool>? membersCanEditSharedLists,
+    Expression<bool>? membersCanEditSharedExpenses,
     Expression<bool>? isArchived,
     Expression<DateTime>? createdAt,
     Expression<int>? rowid,
@@ -681,6 +996,15 @@ class HouseholdGroupsCompanion extends UpdateCompanion<HouseholdGroup> {
       if (name != null) 'name': name,
       if (description != null) 'description': description,
       if (colorHex != null) 'color_hex': colorHex,
+      if (budgetAmount != null) 'budget_amount': budgetAmount,
+      if (budgetPeriod != null) 'budget_period': budgetPeriod,
+      if (budgetUpdatedAt != null) 'budget_updated_at': budgetUpdatedAt,
+      if (membersCanEditSharedPrices != null)
+        'members_can_edit_shared_prices': membersCanEditSharedPrices,
+      if (membersCanEditSharedLists != null)
+        'members_can_edit_shared_lists': membersCanEditSharedLists,
+      if (membersCanEditSharedExpenses != null)
+        'members_can_edit_shared_expenses': membersCanEditSharedExpenses,
       if (isArchived != null) 'is_archived': isArchived,
       if (createdAt != null) 'created_at': createdAt,
       if (rowid != null) 'rowid': rowid,
@@ -692,6 +1016,12 @@ class HouseholdGroupsCompanion extends UpdateCompanion<HouseholdGroup> {
     Value<String>? name,
     Value<String?>? description,
     Value<String>? colorHex,
+    Value<double?>? budgetAmount,
+    Value<String?>? budgetPeriod,
+    Value<DateTime?>? budgetUpdatedAt,
+    Value<bool>? membersCanEditSharedPrices,
+    Value<bool>? membersCanEditSharedLists,
+    Value<bool>? membersCanEditSharedExpenses,
     Value<bool>? isArchived,
     Value<DateTime>? createdAt,
     Value<int>? rowid,
@@ -701,6 +1031,15 @@ class HouseholdGroupsCompanion extends UpdateCompanion<HouseholdGroup> {
       name: name ?? this.name,
       description: description ?? this.description,
       colorHex: colorHex ?? this.colorHex,
+      budgetAmount: budgetAmount ?? this.budgetAmount,
+      budgetPeriod: budgetPeriod ?? this.budgetPeriod,
+      budgetUpdatedAt: budgetUpdatedAt ?? this.budgetUpdatedAt,
+      membersCanEditSharedPrices:
+          membersCanEditSharedPrices ?? this.membersCanEditSharedPrices,
+      membersCanEditSharedLists:
+          membersCanEditSharedLists ?? this.membersCanEditSharedLists,
+      membersCanEditSharedExpenses:
+          membersCanEditSharedExpenses ?? this.membersCanEditSharedExpenses,
       isArchived: isArchived ?? this.isArchived,
       createdAt: createdAt ?? this.createdAt,
       rowid: rowid ?? this.rowid,
@@ -722,6 +1061,30 @@ class HouseholdGroupsCompanion extends UpdateCompanion<HouseholdGroup> {
     if (colorHex.present) {
       map['color_hex'] = Variable<String>(colorHex.value);
     }
+    if (budgetAmount.present) {
+      map['budget_amount'] = Variable<double>(budgetAmount.value);
+    }
+    if (budgetPeriod.present) {
+      map['budget_period'] = Variable<String>(budgetPeriod.value);
+    }
+    if (budgetUpdatedAt.present) {
+      map['budget_updated_at'] = Variable<DateTime>(budgetUpdatedAt.value);
+    }
+    if (membersCanEditSharedPrices.present) {
+      map['members_can_edit_shared_prices'] = Variable<bool>(
+        membersCanEditSharedPrices.value,
+      );
+    }
+    if (membersCanEditSharedLists.present) {
+      map['members_can_edit_shared_lists'] = Variable<bool>(
+        membersCanEditSharedLists.value,
+      );
+    }
+    if (membersCanEditSharedExpenses.present) {
+      map['members_can_edit_shared_expenses'] = Variable<bool>(
+        membersCanEditSharedExpenses.value,
+      );
+    }
     if (isArchived.present) {
       map['is_archived'] = Variable<bool>(isArchived.value);
     }
@@ -741,6 +1104,14 @@ class HouseholdGroupsCompanion extends UpdateCompanion<HouseholdGroup> {
           ..write('name: $name, ')
           ..write('description: $description, ')
           ..write('colorHex: $colorHex, ')
+          ..write('budgetAmount: $budgetAmount, ')
+          ..write('budgetPeriod: $budgetPeriod, ')
+          ..write('budgetUpdatedAt: $budgetUpdatedAt, ')
+          ..write('membersCanEditSharedPrices: $membersCanEditSharedPrices, ')
+          ..write('membersCanEditSharedLists: $membersCanEditSharedLists, ')
+          ..write(
+            'membersCanEditSharedExpenses: $membersCanEditSharedExpenses, ',
+          )
           ..write('isArchived: $isArchived, ')
           ..write('createdAt: $createdAt, ')
           ..write('rowid: $rowid')
@@ -2003,6 +2374,20 @@ class $GroceryPriceEntriesTable extends GroceryPriceEntries
       'REFERENCES stores (id)',
     ),
   );
+  static const VerificationMeta _householdGroupIdMeta = const VerificationMeta(
+    'householdGroupId',
+  );
+  @override
+  late final GeneratedColumn<String> householdGroupId = GeneratedColumn<String>(
+    'household_group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household_groups (id)',
+    ),
+  );
   static const VerificationMeta _priceMeta = const VerificationMeta('price');
   @override
   late final GeneratedColumn<double> price = GeneratedColumn<double>(
@@ -2057,6 +2442,7 @@ class $GroceryPriceEntriesTable extends GroceryPriceEntries
     id,
     itemId,
     storeId,
+    householdGroupId,
     price,
     quantity,
     unit,
@@ -2095,6 +2481,15 @@ class $GroceryPriceEntriesTable extends GroceryPriceEntries
       );
     } else if (isInserting) {
       context.missing(_storeIdMeta);
+    }
+    if (data.containsKey('household_group_id')) {
+      context.handle(
+        _householdGroupIdMeta,
+        householdGroupId.isAcceptableOrUnknown(
+          data['household_group_id']!,
+          _householdGroupIdMeta,
+        ),
+      );
     }
     if (data.containsKey('price')) {
       context.handle(
@@ -2156,6 +2551,10 @@ class $GroceryPriceEntriesTable extends GroceryPriceEntries
         DriftSqlType.string,
         data['${effectivePrefix}store_id'],
       )!,
+      householdGroupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_group_id'],
+      ),
       price: attachedDatabase.typeMapping.read(
         DriftSqlType.double,
         data['${effectivePrefix}price'],
@@ -2190,6 +2589,7 @@ class GroceryPriceEntry extends DataClass
   final String id;
   final String itemId;
   final String storeId;
+  final String? householdGroupId;
   final double price;
   final double quantity;
   final String? unit;
@@ -2199,6 +2599,7 @@ class GroceryPriceEntry extends DataClass
     required this.id,
     required this.itemId,
     required this.storeId,
+    this.householdGroupId,
     required this.price,
     required this.quantity,
     this.unit,
@@ -2211,6 +2612,9 @@ class GroceryPriceEntry extends DataClass
     map['id'] = Variable<String>(id);
     map['item_id'] = Variable<String>(itemId);
     map['store_id'] = Variable<String>(storeId);
+    if (!nullToAbsent || householdGroupId != null) {
+      map['household_group_id'] = Variable<String>(householdGroupId);
+    }
     map['price'] = Variable<double>(price);
     map['quantity'] = Variable<double>(quantity);
     if (!nullToAbsent || unit != null) {
@@ -2228,6 +2632,9 @@ class GroceryPriceEntry extends DataClass
       id: Value(id),
       itemId: Value(itemId),
       storeId: Value(storeId),
+      householdGroupId: householdGroupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(householdGroupId),
       price: Value(price),
       quantity: Value(quantity),
       unit: unit == null && nullToAbsent ? const Value.absent() : Value(unit),
@@ -2247,6 +2654,7 @@ class GroceryPriceEntry extends DataClass
       id: serializer.fromJson<String>(json['id']),
       itemId: serializer.fromJson<String>(json['itemId']),
       storeId: serializer.fromJson<String>(json['storeId']),
+      householdGroupId: serializer.fromJson<String?>(json['householdGroupId']),
       price: serializer.fromJson<double>(json['price']),
       quantity: serializer.fromJson<double>(json['quantity']),
       unit: serializer.fromJson<String?>(json['unit']),
@@ -2261,6 +2669,7 @@ class GroceryPriceEntry extends DataClass
       'id': serializer.toJson<String>(id),
       'itemId': serializer.toJson<String>(itemId),
       'storeId': serializer.toJson<String>(storeId),
+      'householdGroupId': serializer.toJson<String?>(householdGroupId),
       'price': serializer.toJson<double>(price),
       'quantity': serializer.toJson<double>(quantity),
       'unit': serializer.toJson<String?>(unit),
@@ -2273,6 +2682,7 @@ class GroceryPriceEntry extends DataClass
     String? id,
     String? itemId,
     String? storeId,
+    Value<String?> householdGroupId = const Value.absent(),
     double? price,
     double? quantity,
     Value<String?> unit = const Value.absent(),
@@ -2282,6 +2692,9 @@ class GroceryPriceEntry extends DataClass
     id: id ?? this.id,
     itemId: itemId ?? this.itemId,
     storeId: storeId ?? this.storeId,
+    householdGroupId: householdGroupId.present
+        ? householdGroupId.value
+        : this.householdGroupId,
     price: price ?? this.price,
     quantity: quantity ?? this.quantity,
     unit: unit.present ? unit.value : this.unit,
@@ -2293,6 +2706,9 @@ class GroceryPriceEntry extends DataClass
       id: data.id.present ? data.id.value : this.id,
       itemId: data.itemId.present ? data.itemId.value : this.itemId,
       storeId: data.storeId.present ? data.storeId.value : this.storeId,
+      householdGroupId: data.householdGroupId.present
+          ? data.householdGroupId.value
+          : this.householdGroupId,
       price: data.price.present ? data.price.value : this.price,
       quantity: data.quantity.present ? data.quantity.value : this.quantity,
       unit: data.unit.present ? data.unit.value : this.unit,
@@ -2309,6 +2725,7 @@ class GroceryPriceEntry extends DataClass
           ..write('id: $id, ')
           ..write('itemId: $itemId, ')
           ..write('storeId: $storeId, ')
+          ..write('householdGroupId: $householdGroupId, ')
           ..write('price: $price, ')
           ..write('quantity: $quantity, ')
           ..write('unit: $unit, ')
@@ -2323,6 +2740,7 @@ class GroceryPriceEntry extends DataClass
     id,
     itemId,
     storeId,
+    householdGroupId,
     price,
     quantity,
     unit,
@@ -2336,6 +2754,7 @@ class GroceryPriceEntry extends DataClass
           other.id == this.id &&
           other.itemId == this.itemId &&
           other.storeId == this.storeId &&
+          other.householdGroupId == this.householdGroupId &&
           other.price == this.price &&
           other.quantity == this.quantity &&
           other.unit == this.unit &&
@@ -2347,6 +2766,7 @@ class GroceryPriceEntriesCompanion extends UpdateCompanion<GroceryPriceEntry> {
   final Value<String> id;
   final Value<String> itemId;
   final Value<String> storeId;
+  final Value<String?> householdGroupId;
   final Value<double> price;
   final Value<double> quantity;
   final Value<String?> unit;
@@ -2357,6 +2777,7 @@ class GroceryPriceEntriesCompanion extends UpdateCompanion<GroceryPriceEntry> {
     this.id = const Value.absent(),
     this.itemId = const Value.absent(),
     this.storeId = const Value.absent(),
+    this.householdGroupId = const Value.absent(),
     this.price = const Value.absent(),
     this.quantity = const Value.absent(),
     this.unit = const Value.absent(),
@@ -2368,6 +2789,7 @@ class GroceryPriceEntriesCompanion extends UpdateCompanion<GroceryPriceEntry> {
     required String id,
     required String itemId,
     required String storeId,
+    this.householdGroupId = const Value.absent(),
     required double price,
     required double quantity,
     this.unit = const Value.absent(),
@@ -2384,6 +2806,7 @@ class GroceryPriceEntriesCompanion extends UpdateCompanion<GroceryPriceEntry> {
     Expression<String>? id,
     Expression<String>? itemId,
     Expression<String>? storeId,
+    Expression<String>? householdGroupId,
     Expression<double>? price,
     Expression<double>? quantity,
     Expression<String>? unit,
@@ -2395,6 +2818,7 @@ class GroceryPriceEntriesCompanion extends UpdateCompanion<GroceryPriceEntry> {
       if (id != null) 'id': id,
       if (itemId != null) 'item_id': itemId,
       if (storeId != null) 'store_id': storeId,
+      if (householdGroupId != null) 'household_group_id': householdGroupId,
       if (price != null) 'price': price,
       if (quantity != null) 'quantity': quantity,
       if (unit != null) 'unit': unit,
@@ -2408,6 +2832,7 @@ class GroceryPriceEntriesCompanion extends UpdateCompanion<GroceryPriceEntry> {
     Value<String>? id,
     Value<String>? itemId,
     Value<String>? storeId,
+    Value<String?>? householdGroupId,
     Value<double>? price,
     Value<double>? quantity,
     Value<String?>? unit,
@@ -2419,6 +2844,7 @@ class GroceryPriceEntriesCompanion extends UpdateCompanion<GroceryPriceEntry> {
       id: id ?? this.id,
       itemId: itemId ?? this.itemId,
       storeId: storeId ?? this.storeId,
+      householdGroupId: householdGroupId ?? this.householdGroupId,
       price: price ?? this.price,
       quantity: quantity ?? this.quantity,
       unit: unit ?? this.unit,
@@ -2439,6 +2865,9 @@ class GroceryPriceEntriesCompanion extends UpdateCompanion<GroceryPriceEntry> {
     }
     if (storeId.present) {
       map['store_id'] = Variable<String>(storeId.value);
+    }
+    if (householdGroupId.present) {
+      map['household_group_id'] = Variable<String>(householdGroupId.value);
     }
     if (price.present) {
       map['price'] = Variable<double>(price.value);
@@ -2467,6 +2896,7 @@ class GroceryPriceEntriesCompanion extends UpdateCompanion<GroceryPriceEntry> {
           ..write('id: $id, ')
           ..write('itemId: $itemId, ')
           ..write('storeId: $storeId, ')
+          ..write('householdGroupId: $householdGroupId, ')
           ..write('price: $price, ')
           ..write('quantity: $quantity, ')
           ..write('unit: $unit, ')
@@ -2520,6 +2950,20 @@ class $GroceryListsTable extends GroceryLists
       'REFERENCES stores (id)',
     ),
   );
+  static const VerificationMeta _householdGroupIdMeta = const VerificationMeta(
+    'householdGroupId',
+  );
+  @override
+  late final GeneratedColumn<String> householdGroupId = GeneratedColumn<String>(
+    'household_group_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household_groups (id)',
+    ),
+  );
   static const VerificationMeta _plannedDateMeta = const VerificationMeta(
     'plannedDate',
   );
@@ -2557,6 +3001,7 @@ class $GroceryListsTable extends GroceryLists
     id,
     title,
     plannedStoreId,
+    householdGroupId,
     plannedDate,
     status,
     createdAt,
@@ -2592,6 +3037,15 @@ class $GroceryListsTable extends GroceryLists
         plannedStoreId.isAcceptableOrUnknown(
           data['planned_store_id']!,
           _plannedStoreIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('household_group_id')) {
+      context.handle(
+        _householdGroupIdMeta,
+        householdGroupId.isAcceptableOrUnknown(
+          data['household_group_id']!,
+          _householdGroupIdMeta,
         ),
       );
     }
@@ -2639,6 +3093,10 @@ class $GroceryListsTable extends GroceryLists
         DriftSqlType.string,
         data['${effectivePrefix}planned_store_id'],
       ),
+      householdGroupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}household_group_id'],
+      ),
       plannedDate: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}planned_date'],
@@ -2664,6 +3122,7 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
   final String id;
   final String title;
   final String? plannedStoreId;
+  final String? householdGroupId;
   final DateTime? plannedDate;
   final String status;
   final DateTime createdAt;
@@ -2671,6 +3130,7 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
     required this.id,
     required this.title,
     this.plannedStoreId,
+    this.householdGroupId,
     this.plannedDate,
     required this.status,
     required this.createdAt,
@@ -2682,6 +3142,9 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
     map['title'] = Variable<String>(title);
     if (!nullToAbsent || plannedStoreId != null) {
       map['planned_store_id'] = Variable<String>(plannedStoreId);
+    }
+    if (!nullToAbsent || householdGroupId != null) {
+      map['household_group_id'] = Variable<String>(householdGroupId);
     }
     if (!nullToAbsent || plannedDate != null) {
       map['planned_date'] = Variable<DateTime>(plannedDate);
@@ -2698,6 +3161,9 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
       plannedStoreId: plannedStoreId == null && nullToAbsent
           ? const Value.absent()
           : Value(plannedStoreId),
+      householdGroupId: householdGroupId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(householdGroupId),
       plannedDate: plannedDate == null && nullToAbsent
           ? const Value.absent()
           : Value(plannedDate),
@@ -2715,6 +3181,7 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
       id: serializer.fromJson<String>(json['id']),
       title: serializer.fromJson<String>(json['title']),
       plannedStoreId: serializer.fromJson<String?>(json['plannedStoreId']),
+      householdGroupId: serializer.fromJson<String?>(json['householdGroupId']),
       plannedDate: serializer.fromJson<DateTime?>(json['plannedDate']),
       status: serializer.fromJson<String>(json['status']),
       createdAt: serializer.fromJson<DateTime>(json['createdAt']),
@@ -2727,6 +3194,7 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
       'id': serializer.toJson<String>(id),
       'title': serializer.toJson<String>(title),
       'plannedStoreId': serializer.toJson<String?>(plannedStoreId),
+      'householdGroupId': serializer.toJson<String?>(householdGroupId),
       'plannedDate': serializer.toJson<DateTime?>(plannedDate),
       'status': serializer.toJson<String>(status),
       'createdAt': serializer.toJson<DateTime>(createdAt),
@@ -2737,6 +3205,7 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
     String? id,
     String? title,
     Value<String?> plannedStoreId = const Value.absent(),
+    Value<String?> householdGroupId = const Value.absent(),
     Value<DateTime?> plannedDate = const Value.absent(),
     String? status,
     DateTime? createdAt,
@@ -2746,6 +3215,9 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
     plannedStoreId: plannedStoreId.present
         ? plannedStoreId.value
         : this.plannedStoreId,
+    householdGroupId: householdGroupId.present
+        ? householdGroupId.value
+        : this.householdGroupId,
     plannedDate: plannedDate.present ? plannedDate.value : this.plannedDate,
     status: status ?? this.status,
     createdAt: createdAt ?? this.createdAt,
@@ -2757,6 +3229,9 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
       plannedStoreId: data.plannedStoreId.present
           ? data.plannedStoreId.value
           : this.plannedStoreId,
+      householdGroupId: data.householdGroupId.present
+          ? data.householdGroupId.value
+          : this.householdGroupId,
       plannedDate: data.plannedDate.present
           ? data.plannedDate.value
           : this.plannedDate,
@@ -2771,6 +3246,7 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('plannedStoreId: $plannedStoreId, ')
+          ..write('householdGroupId: $householdGroupId, ')
           ..write('plannedDate: $plannedDate, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt')
@@ -2779,8 +3255,15 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
   }
 
   @override
-  int get hashCode =>
-      Object.hash(id, title, plannedStoreId, plannedDate, status, createdAt);
+  int get hashCode => Object.hash(
+    id,
+    title,
+    plannedStoreId,
+    householdGroupId,
+    plannedDate,
+    status,
+    createdAt,
+  );
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -2788,6 +3271,7 @@ class GroceryList extends DataClass implements Insertable<GroceryList> {
           other.id == this.id &&
           other.title == this.title &&
           other.plannedStoreId == this.plannedStoreId &&
+          other.householdGroupId == this.householdGroupId &&
           other.plannedDate == this.plannedDate &&
           other.status == this.status &&
           other.createdAt == this.createdAt);
@@ -2797,6 +3281,7 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
   final Value<String> id;
   final Value<String> title;
   final Value<String?> plannedStoreId;
+  final Value<String?> householdGroupId;
   final Value<DateTime?> plannedDate;
   final Value<String> status;
   final Value<DateTime> createdAt;
@@ -2805,6 +3290,7 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
     this.id = const Value.absent(),
     this.title = const Value.absent(),
     this.plannedStoreId = const Value.absent(),
+    this.householdGroupId = const Value.absent(),
     this.plannedDate = const Value.absent(),
     this.status = const Value.absent(),
     this.createdAt = const Value.absent(),
@@ -2814,6 +3300,7 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
     required String id,
     required String title,
     this.plannedStoreId = const Value.absent(),
+    this.householdGroupId = const Value.absent(),
     this.plannedDate = const Value.absent(),
     this.status = const Value.absent(),
     required DateTime createdAt,
@@ -2825,6 +3312,7 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
     Expression<String>? id,
     Expression<String>? title,
     Expression<String>? plannedStoreId,
+    Expression<String>? householdGroupId,
     Expression<DateTime>? plannedDate,
     Expression<String>? status,
     Expression<DateTime>? createdAt,
@@ -2834,6 +3322,7 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
       if (id != null) 'id': id,
       if (title != null) 'title': title,
       if (plannedStoreId != null) 'planned_store_id': plannedStoreId,
+      if (householdGroupId != null) 'household_group_id': householdGroupId,
       if (plannedDate != null) 'planned_date': plannedDate,
       if (status != null) 'status': status,
       if (createdAt != null) 'created_at': createdAt,
@@ -2845,6 +3334,7 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
     Value<String>? id,
     Value<String>? title,
     Value<String?>? plannedStoreId,
+    Value<String?>? householdGroupId,
     Value<DateTime?>? plannedDate,
     Value<String>? status,
     Value<DateTime>? createdAt,
@@ -2854,6 +3344,7 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
       id: id ?? this.id,
       title: title ?? this.title,
       plannedStoreId: plannedStoreId ?? this.plannedStoreId,
+      householdGroupId: householdGroupId ?? this.householdGroupId,
       plannedDate: plannedDate ?? this.plannedDate,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
@@ -2872,6 +3363,9 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
     }
     if (plannedStoreId.present) {
       map['planned_store_id'] = Variable<String>(plannedStoreId.value);
+    }
+    if (householdGroupId.present) {
+      map['household_group_id'] = Variable<String>(householdGroupId.value);
     }
     if (plannedDate.present) {
       map['planned_date'] = Variable<DateTime>(plannedDate.value);
@@ -2894,6 +3388,7 @@ class GroceryListsCompanion extends UpdateCompanion<GroceryList> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('plannedStoreId: $plannedStoreId, ')
+          ..write('householdGroupId: $householdGroupId, ')
           ..write('plannedDate: $plannedDate, ')
           ..write('status: $status, ')
           ..write('createdAt: $createdAt, ')
@@ -5241,6 +5736,71 @@ class $RemindersTable extends Reminders
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('manual'),
+  );
+  static const VerificationMeta _recurrenceRuleMeta = const VerificationMeta(
+    'recurrenceRule',
+  );
+  @override
+  late final GeneratedColumn<String> recurrenceRule = GeneratedColumn<String>(
+    'recurrence_rule',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryHintMeta = const VerificationMeta(
+    'categoryHint',
+  );
+  @override
+  late final GeneratedColumn<String> categoryHint = GeneratedColumn<String>(
+    'category_hint',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountHintMeta = const VerificationMeta(
+    'amountHint',
+  );
+  @override
+  late final GeneratedColumn<double> amountHint = GeneratedColumn<double>(
+    'amount_hint',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payerMemberIdMeta = const VerificationMeta(
+    'payerMemberId',
+  );
+  @override
+  late final GeneratedColumn<String> payerMemberId = GeneratedColumn<String>(
+    'payer_member_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _splitTypeHintMeta = const VerificationMeta(
+    'splitTypeHint',
+  );
+  @override
+  late final GeneratedColumn<String> splitTypeHint = GeneratedColumn<String>(
+    'split_type_hint',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _dueAtMeta = const VerificationMeta('dueAt');
   @override
   late final GeneratedColumn<DateTime> dueAt = GeneratedColumn<DateTime>(
@@ -5297,6 +5857,12 @@ class $RemindersTable extends Reminders
     expenseId,
     title,
     body,
+    kind,
+    recurrenceRule,
+    categoryHint,
+    amountHint,
+    payerMemberId,
+    splitTypeHint,
     dueAt,
     notificationsEnabled,
     isCompleted,
@@ -5345,6 +5911,54 @@ class $RemindersTable extends Reminders
       context.handle(
         _bodyMeta,
         body.isAcceptableOrUnknown(data['body']!, _bodyMeta),
+      );
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('recurrence_rule')) {
+      context.handle(
+        _recurrenceRuleMeta,
+        recurrenceRule.isAcceptableOrUnknown(
+          data['recurrence_rule']!,
+          _recurrenceRuleMeta,
+        ),
+      );
+    }
+    if (data.containsKey('category_hint')) {
+      context.handle(
+        _categoryHintMeta,
+        categoryHint.isAcceptableOrUnknown(
+          data['category_hint']!,
+          _categoryHintMeta,
+        ),
+      );
+    }
+    if (data.containsKey('amount_hint')) {
+      context.handle(
+        _amountHintMeta,
+        amountHint.isAcceptableOrUnknown(data['amount_hint']!, _amountHintMeta),
+      );
+    }
+    if (data.containsKey('payer_member_id')) {
+      context.handle(
+        _payerMemberIdMeta,
+        payerMemberId.isAcceptableOrUnknown(
+          data['payer_member_id']!,
+          _payerMemberIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('split_type_hint')) {
+      context.handle(
+        _splitTypeHintMeta,
+        splitTypeHint.isAcceptableOrUnknown(
+          data['split_type_hint']!,
+          _splitTypeHintMeta,
+        ),
       );
     }
     if (data.containsKey('due_at')) {
@@ -5410,6 +6024,30 @@ class $RemindersTable extends Reminders
         DriftSqlType.string,
         data['${effectivePrefix}body'],
       ),
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      recurrenceRule: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}recurrence_rule'],
+      ),
+      categoryHint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}category_hint'],
+      ),
+      amountHint: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount_hint'],
+      ),
+      payerMemberId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payer_member_id'],
+      ),
+      splitTypeHint: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}split_type_hint'],
+      ),
       dueAt: attachedDatabase.typeMapping.read(
         DriftSqlType.dateTime,
         data['${effectivePrefix}due_at'],
@@ -5441,6 +6079,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
   final String? expenseId;
   final String title;
   final String? body;
+  final String kind;
+  final String? recurrenceRule;
+  final String? categoryHint;
+  final double? amountHint;
+  final String? payerMemberId;
+  final String? splitTypeHint;
   final DateTime dueAt;
   final bool notificationsEnabled;
   final bool isCompleted;
@@ -5451,6 +6095,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     this.expenseId,
     required this.title,
     this.body,
+    required this.kind,
+    this.recurrenceRule,
+    this.categoryHint,
+    this.amountHint,
+    this.payerMemberId,
+    this.splitTypeHint,
     required this.dueAt,
     required this.notificationsEnabled,
     required this.isCompleted,
@@ -5468,6 +6118,22 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     if (!nullToAbsent || body != null) {
       map['body'] = Variable<String>(body);
     }
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || recurrenceRule != null) {
+      map['recurrence_rule'] = Variable<String>(recurrenceRule);
+    }
+    if (!nullToAbsent || categoryHint != null) {
+      map['category_hint'] = Variable<String>(categoryHint);
+    }
+    if (!nullToAbsent || amountHint != null) {
+      map['amount_hint'] = Variable<double>(amountHint);
+    }
+    if (!nullToAbsent || payerMemberId != null) {
+      map['payer_member_id'] = Variable<String>(payerMemberId);
+    }
+    if (!nullToAbsent || splitTypeHint != null) {
+      map['split_type_hint'] = Variable<String>(splitTypeHint);
+    }
     map['due_at'] = Variable<DateTime>(dueAt);
     map['notifications_enabled'] = Variable<bool>(notificationsEnabled);
     map['is_completed'] = Variable<bool>(isCompleted);
@@ -5484,6 +6150,22 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           : Value(expenseId),
       title: Value(title),
       body: body == null && nullToAbsent ? const Value.absent() : Value(body),
+      kind: Value(kind),
+      recurrenceRule: recurrenceRule == null && nullToAbsent
+          ? const Value.absent()
+          : Value(recurrenceRule),
+      categoryHint: categoryHint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryHint),
+      amountHint: amountHint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountHint),
+      payerMemberId: payerMemberId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(payerMemberId),
+      splitTypeHint: splitTypeHint == null && nullToAbsent
+          ? const Value.absent()
+          : Value(splitTypeHint),
       dueAt: Value(dueAt),
       notificationsEnabled: Value(notificationsEnabled),
       isCompleted: Value(isCompleted),
@@ -5502,6 +6184,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       expenseId: serializer.fromJson<String?>(json['expenseId']),
       title: serializer.fromJson<String>(json['title']),
       body: serializer.fromJson<String?>(json['body']),
+      kind: serializer.fromJson<String>(json['kind']),
+      recurrenceRule: serializer.fromJson<String?>(json['recurrenceRule']),
+      categoryHint: serializer.fromJson<String?>(json['categoryHint']),
+      amountHint: serializer.fromJson<double?>(json['amountHint']),
+      payerMemberId: serializer.fromJson<String?>(json['payerMemberId']),
+      splitTypeHint: serializer.fromJson<String?>(json['splitTypeHint']),
       dueAt: serializer.fromJson<DateTime>(json['dueAt']),
       notificationsEnabled: serializer.fromJson<bool>(
         json['notificationsEnabled'],
@@ -5519,6 +6207,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       'expenseId': serializer.toJson<String?>(expenseId),
       'title': serializer.toJson<String>(title),
       'body': serializer.toJson<String?>(body),
+      'kind': serializer.toJson<String>(kind),
+      'recurrenceRule': serializer.toJson<String?>(recurrenceRule),
+      'categoryHint': serializer.toJson<String?>(categoryHint),
+      'amountHint': serializer.toJson<double?>(amountHint),
+      'payerMemberId': serializer.toJson<String?>(payerMemberId),
+      'splitTypeHint': serializer.toJson<String?>(splitTypeHint),
       'dueAt': serializer.toJson<DateTime>(dueAt),
       'notificationsEnabled': serializer.toJson<bool>(notificationsEnabled),
       'isCompleted': serializer.toJson<bool>(isCompleted),
@@ -5532,6 +6226,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     Value<String?> expenseId = const Value.absent(),
     String? title,
     Value<String?> body = const Value.absent(),
+    String? kind,
+    Value<String?> recurrenceRule = const Value.absent(),
+    Value<String?> categoryHint = const Value.absent(),
+    Value<double?> amountHint = const Value.absent(),
+    Value<String?> payerMemberId = const Value.absent(),
+    Value<String?> splitTypeHint = const Value.absent(),
     DateTime? dueAt,
     bool? notificationsEnabled,
     bool? isCompleted,
@@ -5542,6 +6242,18 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     expenseId: expenseId.present ? expenseId.value : this.expenseId,
     title: title ?? this.title,
     body: body.present ? body.value : this.body,
+    kind: kind ?? this.kind,
+    recurrenceRule: recurrenceRule.present
+        ? recurrenceRule.value
+        : this.recurrenceRule,
+    categoryHint: categoryHint.present ? categoryHint.value : this.categoryHint,
+    amountHint: amountHint.present ? amountHint.value : this.amountHint,
+    payerMemberId: payerMemberId.present
+        ? payerMemberId.value
+        : this.payerMemberId,
+    splitTypeHint: splitTypeHint.present
+        ? splitTypeHint.value
+        : this.splitTypeHint,
     dueAt: dueAt ?? this.dueAt,
     notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
     isCompleted: isCompleted ?? this.isCompleted,
@@ -5554,6 +6266,22 @@ class Reminder extends DataClass implements Insertable<Reminder> {
       expenseId: data.expenseId.present ? data.expenseId.value : this.expenseId,
       title: data.title.present ? data.title.value : this.title,
       body: data.body.present ? data.body.value : this.body,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      recurrenceRule: data.recurrenceRule.present
+          ? data.recurrenceRule.value
+          : this.recurrenceRule,
+      categoryHint: data.categoryHint.present
+          ? data.categoryHint.value
+          : this.categoryHint,
+      amountHint: data.amountHint.present
+          ? data.amountHint.value
+          : this.amountHint,
+      payerMemberId: data.payerMemberId.present
+          ? data.payerMemberId.value
+          : this.payerMemberId,
+      splitTypeHint: data.splitTypeHint.present
+          ? data.splitTypeHint.value
+          : this.splitTypeHint,
       dueAt: data.dueAt.present ? data.dueAt.value : this.dueAt,
       notificationsEnabled: data.notificationsEnabled.present
           ? data.notificationsEnabled.value
@@ -5573,6 +6301,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           ..write('expenseId: $expenseId, ')
           ..write('title: $title, ')
           ..write('body: $body, ')
+          ..write('kind: $kind, ')
+          ..write('recurrenceRule: $recurrenceRule, ')
+          ..write('categoryHint: $categoryHint, ')
+          ..write('amountHint: $amountHint, ')
+          ..write('payerMemberId: $payerMemberId, ')
+          ..write('splitTypeHint: $splitTypeHint, ')
           ..write('dueAt: $dueAt, ')
           ..write('notificationsEnabled: $notificationsEnabled, ')
           ..write('isCompleted: $isCompleted, ')
@@ -5588,6 +6322,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
     expenseId,
     title,
     body,
+    kind,
+    recurrenceRule,
+    categoryHint,
+    amountHint,
+    payerMemberId,
+    splitTypeHint,
     dueAt,
     notificationsEnabled,
     isCompleted,
@@ -5602,6 +6342,12 @@ class Reminder extends DataClass implements Insertable<Reminder> {
           other.expenseId == this.expenseId &&
           other.title == this.title &&
           other.body == this.body &&
+          other.kind == this.kind &&
+          other.recurrenceRule == this.recurrenceRule &&
+          other.categoryHint == this.categoryHint &&
+          other.amountHint == this.amountHint &&
+          other.payerMemberId == this.payerMemberId &&
+          other.splitTypeHint == this.splitTypeHint &&
           other.dueAt == this.dueAt &&
           other.notificationsEnabled == this.notificationsEnabled &&
           other.isCompleted == this.isCompleted &&
@@ -5614,6 +6360,12 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
   final Value<String?> expenseId;
   final Value<String> title;
   final Value<String?> body;
+  final Value<String> kind;
+  final Value<String?> recurrenceRule;
+  final Value<String?> categoryHint;
+  final Value<double?> amountHint;
+  final Value<String?> payerMemberId;
+  final Value<String?> splitTypeHint;
   final Value<DateTime> dueAt;
   final Value<bool> notificationsEnabled;
   final Value<bool> isCompleted;
@@ -5625,6 +6377,12 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.expenseId = const Value.absent(),
     this.title = const Value.absent(),
     this.body = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.recurrenceRule = const Value.absent(),
+    this.categoryHint = const Value.absent(),
+    this.amountHint = const Value.absent(),
+    this.payerMemberId = const Value.absent(),
+    this.splitTypeHint = const Value.absent(),
     this.dueAt = const Value.absent(),
     this.notificationsEnabled = const Value.absent(),
     this.isCompleted = const Value.absent(),
@@ -5637,6 +6395,12 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     this.expenseId = const Value.absent(),
     required String title,
     this.body = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.recurrenceRule = const Value.absent(),
+    this.categoryHint = const Value.absent(),
+    this.amountHint = const Value.absent(),
+    this.payerMemberId = const Value.absent(),
+    this.splitTypeHint = const Value.absent(),
     required DateTime dueAt,
     this.notificationsEnabled = const Value.absent(),
     this.isCompleted = const Value.absent(),
@@ -5653,6 +6417,12 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Expression<String>? expenseId,
     Expression<String>? title,
     Expression<String>? body,
+    Expression<String>? kind,
+    Expression<String>? recurrenceRule,
+    Expression<String>? categoryHint,
+    Expression<double>? amountHint,
+    Expression<String>? payerMemberId,
+    Expression<String>? splitTypeHint,
     Expression<DateTime>? dueAt,
     Expression<bool>? notificationsEnabled,
     Expression<bool>? isCompleted,
@@ -5665,6 +6435,12 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       if (expenseId != null) 'expense_id': expenseId,
       if (title != null) 'title': title,
       if (body != null) 'body': body,
+      if (kind != null) 'kind': kind,
+      if (recurrenceRule != null) 'recurrence_rule': recurrenceRule,
+      if (categoryHint != null) 'category_hint': categoryHint,
+      if (amountHint != null) 'amount_hint': amountHint,
+      if (payerMemberId != null) 'payer_member_id': payerMemberId,
+      if (splitTypeHint != null) 'split_type_hint': splitTypeHint,
       if (dueAt != null) 'due_at': dueAt,
       if (notificationsEnabled != null)
         'notifications_enabled': notificationsEnabled,
@@ -5680,6 +6456,12 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     Value<String?>? expenseId,
     Value<String>? title,
     Value<String?>? body,
+    Value<String>? kind,
+    Value<String?>? recurrenceRule,
+    Value<String?>? categoryHint,
+    Value<double?>? amountHint,
+    Value<String?>? payerMemberId,
+    Value<String?>? splitTypeHint,
     Value<DateTime>? dueAt,
     Value<bool>? notificationsEnabled,
     Value<bool>? isCompleted,
@@ -5692,6 +6474,12 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
       expenseId: expenseId ?? this.expenseId,
       title: title ?? this.title,
       body: body ?? this.body,
+      kind: kind ?? this.kind,
+      recurrenceRule: recurrenceRule ?? this.recurrenceRule,
+      categoryHint: categoryHint ?? this.categoryHint,
+      amountHint: amountHint ?? this.amountHint,
+      payerMemberId: payerMemberId ?? this.payerMemberId,
+      splitTypeHint: splitTypeHint ?? this.splitTypeHint,
       dueAt: dueAt ?? this.dueAt,
       notificationsEnabled: notificationsEnabled ?? this.notificationsEnabled,
       isCompleted: isCompleted ?? this.isCompleted,
@@ -5717,6 +6505,24 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
     }
     if (body.present) {
       map['body'] = Variable<String>(body.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (recurrenceRule.present) {
+      map['recurrence_rule'] = Variable<String>(recurrenceRule.value);
+    }
+    if (categoryHint.present) {
+      map['category_hint'] = Variable<String>(categoryHint.value);
+    }
+    if (amountHint.present) {
+      map['amount_hint'] = Variable<double>(amountHint.value);
+    }
+    if (payerMemberId.present) {
+      map['payer_member_id'] = Variable<String>(payerMemberId.value);
+    }
+    if (splitTypeHint.present) {
+      map['split_type_hint'] = Variable<String>(splitTypeHint.value);
     }
     if (dueAt.present) {
       map['due_at'] = Variable<DateTime>(dueAt.value);
@@ -5744,10 +6550,854 @@ class RemindersCompanion extends UpdateCompanion<Reminder> {
           ..write('expenseId: $expenseId, ')
           ..write('title: $title, ')
           ..write('body: $body, ')
+          ..write('kind: $kind, ')
+          ..write('recurrenceRule: $recurrenceRule, ')
+          ..write('categoryHint: $categoryHint, ')
+          ..write('amountHint: $amountHint, ')
+          ..write('payerMemberId: $payerMemberId, ')
+          ..write('splitTypeHint: $splitTypeHint, ')
           ..write('dueAt: $dueAt, ')
           ..write('notificationsEnabled: $notificationsEnabled, ')
           ..write('isCompleted: $isCompleted, ')
           ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $HouseholdActivityEventsTable extends HouseholdActivityEvents
+    with TableInfo<$HouseholdActivityEventsTable, HouseholdActivityEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $HouseholdActivityEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _groupIdMeta = const VerificationMeta(
+    'groupId',
+  );
+  @override
+  late final GeneratedColumn<String> groupId = GeneratedColumn<String>(
+    'group_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES household_groups (id)',
+    ),
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actorNameMeta = const VerificationMeta(
+    'actorName',
+  );
+  @override
+  late final GeneratedColumn<String> actorName = GeneratedColumn<String>(
+    'actor_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _amountMeta = const VerificationMeta('amount');
+  @override
+  late final GeneratedColumn<double> amount = GeneratedColumn<double>(
+    'amount',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _occurredAtMeta = const VerificationMeta(
+    'occurredAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> occurredAt = GeneratedColumn<DateTime>(
+    'occurred_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    groupId,
+    type,
+    actorName,
+    amount,
+    title,
+    occurredAt,
+    createdAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'household_activity_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<HouseholdActivityEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('group_id')) {
+      context.handle(
+        _groupIdMeta,
+        groupId.isAcceptableOrUnknown(data['group_id']!, _groupIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_groupIdMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_typeMeta);
+    }
+    if (data.containsKey('actor_name')) {
+      context.handle(
+        _actorNameMeta,
+        actorName.isAcceptableOrUnknown(data['actor_name']!, _actorNameMeta),
+      );
+    }
+    if (data.containsKey('amount')) {
+      context.handle(
+        _amountMeta,
+        amount.isAcceptableOrUnknown(data['amount']!, _amountMeta),
+      );
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    }
+    if (data.containsKey('occurred_at')) {
+      context.handle(
+        _occurredAtMeta,
+        occurredAt.isAcceptableOrUnknown(data['occurred_at']!, _occurredAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_occurredAtMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  HouseholdActivityEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return HouseholdActivityEvent(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      groupId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}group_id'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      )!,
+      actorName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}actor_name'],
+      ),
+      amount: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}amount'],
+      ),
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      ),
+      occurredAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}occurred_at'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+    );
+  }
+
+  @override
+  $HouseholdActivityEventsTable createAlias(String alias) {
+    return $HouseholdActivityEventsTable(attachedDatabase, alias);
+  }
+}
+
+class HouseholdActivityEvent extends DataClass
+    implements Insertable<HouseholdActivityEvent> {
+  final String id;
+  final String groupId;
+  final String type;
+  final String? actorName;
+  final double? amount;
+  final String? title;
+  final DateTime occurredAt;
+  final DateTime createdAt;
+  const HouseholdActivityEvent({
+    required this.id,
+    required this.groupId,
+    required this.type,
+    this.actorName,
+    this.amount,
+    this.title,
+    required this.occurredAt,
+    required this.createdAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['group_id'] = Variable<String>(groupId);
+    map['type'] = Variable<String>(type);
+    if (!nullToAbsent || actorName != null) {
+      map['actor_name'] = Variable<String>(actorName);
+    }
+    if (!nullToAbsent || amount != null) {
+      map['amount'] = Variable<double>(amount);
+    }
+    if (!nullToAbsent || title != null) {
+      map['title'] = Variable<String>(title);
+    }
+    map['occurred_at'] = Variable<DateTime>(occurredAt);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    return map;
+  }
+
+  HouseholdActivityEventsCompanion toCompanion(bool nullToAbsent) {
+    return HouseholdActivityEventsCompanion(
+      id: Value(id),
+      groupId: Value(groupId),
+      type: Value(type),
+      actorName: actorName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(actorName),
+      amount: amount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amount),
+      title: title == null && nullToAbsent
+          ? const Value.absent()
+          : Value(title),
+      occurredAt: Value(occurredAt),
+      createdAt: Value(createdAt),
+    );
+  }
+
+  factory HouseholdActivityEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return HouseholdActivityEvent(
+      id: serializer.fromJson<String>(json['id']),
+      groupId: serializer.fromJson<String>(json['groupId']),
+      type: serializer.fromJson<String>(json['type']),
+      actorName: serializer.fromJson<String?>(json['actorName']),
+      amount: serializer.fromJson<double?>(json['amount']),
+      title: serializer.fromJson<String?>(json['title']),
+      occurredAt: serializer.fromJson<DateTime>(json['occurredAt']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'groupId': serializer.toJson<String>(groupId),
+      'type': serializer.toJson<String>(type),
+      'actorName': serializer.toJson<String?>(actorName),
+      'amount': serializer.toJson<double?>(amount),
+      'title': serializer.toJson<String?>(title),
+      'occurredAt': serializer.toJson<DateTime>(occurredAt),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+    };
+  }
+
+  HouseholdActivityEvent copyWith({
+    String? id,
+    String? groupId,
+    String? type,
+    Value<String?> actorName = const Value.absent(),
+    Value<double?> amount = const Value.absent(),
+    Value<String?> title = const Value.absent(),
+    DateTime? occurredAt,
+    DateTime? createdAt,
+  }) => HouseholdActivityEvent(
+    id: id ?? this.id,
+    groupId: groupId ?? this.groupId,
+    type: type ?? this.type,
+    actorName: actorName.present ? actorName.value : this.actorName,
+    amount: amount.present ? amount.value : this.amount,
+    title: title.present ? title.value : this.title,
+    occurredAt: occurredAt ?? this.occurredAt,
+    createdAt: createdAt ?? this.createdAt,
+  );
+  HouseholdActivityEvent copyWithCompanion(
+    HouseholdActivityEventsCompanion data,
+  ) {
+    return HouseholdActivityEvent(
+      id: data.id.present ? data.id.value : this.id,
+      groupId: data.groupId.present ? data.groupId.value : this.groupId,
+      type: data.type.present ? data.type.value : this.type,
+      actorName: data.actorName.present ? data.actorName.value : this.actorName,
+      amount: data.amount.present ? data.amount.value : this.amount,
+      title: data.title.present ? data.title.value : this.title,
+      occurredAt: data.occurredAt.present
+          ? data.occurredAt.value
+          : this.occurredAt,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HouseholdActivityEvent(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('type: $type, ')
+          ..write('actorName: $actorName, ')
+          ..write('amount: $amount, ')
+          ..write('title: $title, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('createdAt: $createdAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    groupId,
+    type,
+    actorName,
+    amount,
+    title,
+    occurredAt,
+    createdAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is HouseholdActivityEvent &&
+          other.id == this.id &&
+          other.groupId == this.groupId &&
+          other.type == this.type &&
+          other.actorName == this.actorName &&
+          other.amount == this.amount &&
+          other.title == this.title &&
+          other.occurredAt == this.occurredAt &&
+          other.createdAt == this.createdAt);
+}
+
+class HouseholdActivityEventsCompanion
+    extends UpdateCompanion<HouseholdActivityEvent> {
+  final Value<String> id;
+  final Value<String> groupId;
+  final Value<String> type;
+  final Value<String?> actorName;
+  final Value<double?> amount;
+  final Value<String?> title;
+  final Value<DateTime> occurredAt;
+  final Value<DateTime> createdAt;
+  final Value<int> rowid;
+  const HouseholdActivityEventsCompanion({
+    this.id = const Value.absent(),
+    this.groupId = const Value.absent(),
+    this.type = const Value.absent(),
+    this.actorName = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.title = const Value.absent(),
+    this.occurredAt = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  HouseholdActivityEventsCompanion.insert({
+    required String id,
+    required String groupId,
+    required String type,
+    this.actorName = const Value.absent(),
+    this.amount = const Value.absent(),
+    this.title = const Value.absent(),
+    required DateTime occurredAt,
+    required DateTime createdAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       groupId = Value(groupId),
+       type = Value(type),
+       occurredAt = Value(occurredAt),
+       createdAt = Value(createdAt);
+  static Insertable<HouseholdActivityEvent> custom({
+    Expression<String>? id,
+    Expression<String>? groupId,
+    Expression<String>? type,
+    Expression<String>? actorName,
+    Expression<double>? amount,
+    Expression<String>? title,
+    Expression<DateTime>? occurredAt,
+    Expression<DateTime>? createdAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (groupId != null) 'group_id': groupId,
+      if (type != null) 'type': type,
+      if (actorName != null) 'actor_name': actorName,
+      if (amount != null) 'amount': amount,
+      if (title != null) 'title': title,
+      if (occurredAt != null) 'occurred_at': occurredAt,
+      if (createdAt != null) 'created_at': createdAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  HouseholdActivityEventsCompanion copyWith({
+    Value<String>? id,
+    Value<String>? groupId,
+    Value<String>? type,
+    Value<String?>? actorName,
+    Value<double?>? amount,
+    Value<String?>? title,
+    Value<DateTime>? occurredAt,
+    Value<DateTime>? createdAt,
+    Value<int>? rowid,
+  }) {
+    return HouseholdActivityEventsCompanion(
+      id: id ?? this.id,
+      groupId: groupId ?? this.groupId,
+      type: type ?? this.type,
+      actorName: actorName ?? this.actorName,
+      amount: amount ?? this.amount,
+      title: title ?? this.title,
+      occurredAt: occurredAt ?? this.occurredAt,
+      createdAt: createdAt ?? this.createdAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (groupId.present) {
+      map['group_id'] = Variable<String>(groupId.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (actorName.present) {
+      map['actor_name'] = Variable<String>(actorName.value);
+    }
+    if (amount.present) {
+      map['amount'] = Variable<double>(amount.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (occurredAt.present) {
+      map['occurred_at'] = Variable<DateTime>(occurredAt.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('HouseholdActivityEventsCompanion(')
+          ..write('id: $id, ')
+          ..write('groupId: $groupId, ')
+          ..write('type: $type, ')
+          ..write('actorName: $actorName, ')
+          ..write('amount: $amount, ')
+          ..write('title: $title, ')
+          ..write('occurredAt: $occurredAt, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $PriceSearchCachesTable extends PriceSearchCaches
+    with TableInfo<$PriceSearchCachesTable, PriceSearchCache> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PriceSearchCachesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _queryKeyMeta = const VerificationMeta(
+    'queryKey',
+  );
+  @override
+  late final GeneratedColumn<String> queryKey = GeneratedColumn<String>(
+    'query_key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _cachedAtMeta = const VerificationMeta(
+    'cachedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> cachedAt = GeneratedColumn<DateTime>(
+    'cached_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, queryKey, payloadJson, cachedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'price_search_caches';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PriceSearchCache> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('query_key')) {
+      context.handle(
+        _queryKeyMeta,
+        queryKey.isAcceptableOrUnknown(data['query_key']!, _queryKeyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_queryKeyMeta);
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadJsonMeta);
+    }
+    if (data.containsKey('cached_at')) {
+      context.handle(
+        _cachedAtMeta,
+        cachedAt.isAcceptableOrUnknown(data['cached_at']!, _cachedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cachedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PriceSearchCache map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PriceSearchCache(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      queryKey: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}query_key'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+      cachedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}cached_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PriceSearchCachesTable createAlias(String alias) {
+    return $PriceSearchCachesTable(attachedDatabase, alias);
+  }
+}
+
+class PriceSearchCache extends DataClass
+    implements Insertable<PriceSearchCache> {
+  final String id;
+  final String queryKey;
+  final String payloadJson;
+  final DateTime cachedAt;
+  const PriceSearchCache({
+    required this.id,
+    required this.queryKey,
+    required this.payloadJson,
+    required this.cachedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['query_key'] = Variable<String>(queryKey);
+    map['payload_json'] = Variable<String>(payloadJson);
+    map['cached_at'] = Variable<DateTime>(cachedAt);
+    return map;
+  }
+
+  PriceSearchCachesCompanion toCompanion(bool nullToAbsent) {
+    return PriceSearchCachesCompanion(
+      id: Value(id),
+      queryKey: Value(queryKey),
+      payloadJson: Value(payloadJson),
+      cachedAt: Value(cachedAt),
+    );
+  }
+
+  factory PriceSearchCache.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PriceSearchCache(
+      id: serializer.fromJson<String>(json['id']),
+      queryKey: serializer.fromJson<String>(json['queryKey']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+      cachedAt: serializer.fromJson<DateTime>(json['cachedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'queryKey': serializer.toJson<String>(queryKey),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+      'cachedAt': serializer.toJson<DateTime>(cachedAt),
+    };
+  }
+
+  PriceSearchCache copyWith({
+    String? id,
+    String? queryKey,
+    String? payloadJson,
+    DateTime? cachedAt,
+  }) => PriceSearchCache(
+    id: id ?? this.id,
+    queryKey: queryKey ?? this.queryKey,
+    payloadJson: payloadJson ?? this.payloadJson,
+    cachedAt: cachedAt ?? this.cachedAt,
+  );
+  PriceSearchCache copyWithCompanion(PriceSearchCachesCompanion data) {
+    return PriceSearchCache(
+      id: data.id.present ? data.id.value : this.id,
+      queryKey: data.queryKey.present ? data.queryKey.value : this.queryKey,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+      cachedAt: data.cachedAt.present ? data.cachedAt.value : this.cachedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PriceSearchCache(')
+          ..write('id: $id, ')
+          ..write('queryKey: $queryKey, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('cachedAt: $cachedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, queryKey, payloadJson, cachedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PriceSearchCache &&
+          other.id == this.id &&
+          other.queryKey == this.queryKey &&
+          other.payloadJson == this.payloadJson &&
+          other.cachedAt == this.cachedAt);
+}
+
+class PriceSearchCachesCompanion extends UpdateCompanion<PriceSearchCache> {
+  final Value<String> id;
+  final Value<String> queryKey;
+  final Value<String> payloadJson;
+  final Value<DateTime> cachedAt;
+  final Value<int> rowid;
+  const PriceSearchCachesCompanion({
+    this.id = const Value.absent(),
+    this.queryKey = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.cachedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PriceSearchCachesCompanion.insert({
+    required String id,
+    required String queryKey,
+    required String payloadJson,
+    required DateTime cachedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       queryKey = Value(queryKey),
+       payloadJson = Value(payloadJson),
+       cachedAt = Value(cachedAt);
+  static Insertable<PriceSearchCache> custom({
+    Expression<String>? id,
+    Expression<String>? queryKey,
+    Expression<String>? payloadJson,
+    Expression<DateTime>? cachedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (queryKey != null) 'query_key': queryKey,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (cachedAt != null) 'cached_at': cachedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PriceSearchCachesCompanion copyWith({
+    Value<String>? id,
+    Value<String>? queryKey,
+    Value<String>? payloadJson,
+    Value<DateTime>? cachedAt,
+    Value<int>? rowid,
+  }) {
+    return PriceSearchCachesCompanion(
+      id: id ?? this.id,
+      queryKey: queryKey ?? this.queryKey,
+      payloadJson: payloadJson ?? this.payloadJson,
+      cachedAt: cachedAt ?? this.cachedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (queryKey.present) {
+      map['query_key'] = Variable<String>(queryKey.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (cachedAt.present) {
+      map['cached_at'] = Variable<DateTime>(cachedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PriceSearchCachesCompanion(')
+          ..write('id: $id, ')
+          ..write('queryKey: $queryKey, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('cachedAt: $cachedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
         .toString();
@@ -6314,6 +7964,10 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ExpenseSplitsTable expenseSplits = $ExpenseSplitsTable(this);
   late final $PaymentRecordsTable paymentRecords = $PaymentRecordsTable(this);
   late final $RemindersTable reminders = $RemindersTable(this);
+  late final $HouseholdActivityEventsTable householdActivityEvents =
+      $HouseholdActivityEventsTable(this);
+  late final $PriceSearchCachesTable priceSearchCaches =
+      $PriceSearchCachesTable(this);
   late final $AppSettingsTable appSettings = $AppSettingsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
@@ -6332,6 +7986,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     expenseSplits,
     paymentRecords,
     reminders,
+    householdActivityEvents,
+    priceSearchCaches,
     appSettings,
   ];
 }
@@ -6527,6 +8183,12 @@ typedef $$HouseholdGroupsTableCreateCompanionBuilder =
       required String name,
       Value<String?> description,
       Value<String> colorHex,
+      Value<double?> budgetAmount,
+      Value<String?> budgetPeriod,
+      Value<DateTime?> budgetUpdatedAt,
+      Value<bool> membersCanEditSharedPrices,
+      Value<bool> membersCanEditSharedLists,
+      Value<bool> membersCanEditSharedExpenses,
       Value<bool> isArchived,
       required DateTime createdAt,
       Value<int> rowid,
@@ -6537,6 +8199,12 @@ typedef $$HouseholdGroupsTableUpdateCompanionBuilder =
       Value<String> name,
       Value<String?> description,
       Value<String> colorHex,
+      Value<double?> budgetAmount,
+      Value<String?> budgetPeriod,
+      Value<DateTime?> budgetUpdatedAt,
+      Value<bool> membersCanEditSharedPrices,
+      Value<bool> membersCanEditSharedLists,
+      Value<bool> membersCanEditSharedExpenses,
       Value<bool> isArchived,
       Value<DateTime> createdAt,
       Value<int> rowid,
@@ -6567,6 +8235,54 @@ final class $$HouseholdGroupsTableReferences
     ).filter((f) => f.groupId.id.sqlEquals($_itemColumn<String>('id')!));
 
     final cache = $_typedResult.readTableOrNull(_groupMembersRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$GroceryPriceEntriesTable, List<GroceryPriceEntry>>
+  _groceryPriceEntriesRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.groceryPriceEntries,
+        aliasName: $_aliasNameGenerator(
+          db.householdGroups.id,
+          db.groceryPriceEntries.householdGroupId,
+        ),
+      );
+
+  $$GroceryPriceEntriesTableProcessedTableManager get groceryPriceEntriesRefs {
+    final manager =
+        $$GroceryPriceEntriesTableTableManager(
+          $_db,
+          $_db.groceryPriceEntries,
+        ).filter(
+          (f) => f.householdGroupId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(
+      _groceryPriceEntriesRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
+
+  static MultiTypedResultKey<$GroceryListsTable, List<GroceryList>>
+  _groceryListsRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.groceryLists,
+    aliasName: $_aliasNameGenerator(
+      db.householdGroups.id,
+      db.groceryLists.householdGroupId,
+    ),
+  );
+
+  $$GroceryListsTableProcessedTableManager get groceryListsRefs {
+    final manager = $$GroceryListsTableTableManager($_db, $_db.groceryLists)
+        .filter(
+          (f) => f.householdGroupId.id.sqlEquals($_itemColumn<String>('id')!),
+        );
+
+    final cache = $_typedResult.readTableOrNull(_groceryListsRefsTable($_db));
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: cache),
     );
@@ -6632,6 +8348,34 @@ final class $$HouseholdGroupsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<
+    $HouseholdActivityEventsTable,
+    List<HouseholdActivityEvent>
+  >
+  _householdActivityEventsRefsTable(_$AppDatabase db) =>
+      MultiTypedResultKey.fromTable(
+        db.householdActivityEvents,
+        aliasName: $_aliasNameGenerator(
+          db.householdGroups.id,
+          db.householdActivityEvents.groupId,
+        ),
+      );
+
+  $$HouseholdActivityEventsTableProcessedTableManager
+  get householdActivityEventsRefs {
+    final manager = $$HouseholdActivityEventsTableTableManager(
+      $_db,
+      $_db.householdActivityEvents,
+    ).filter((f) => f.groupId.id.sqlEquals($_itemColumn<String>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(
+      _householdActivityEventsRefsTable($_db),
+    );
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$HouseholdGroupsTableFilterComposer
@@ -6663,6 +8407,36 @@ class $$HouseholdGroupsTableFilterComposer
     builder: (column) => ColumnFilters(column),
   );
 
+  ColumnFilters<double> get budgetAmount => $composableBuilder(
+    column: $table.budgetAmount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get budgetPeriod => $composableBuilder(
+    column: $table.budgetPeriod,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get budgetUpdatedAt => $composableBuilder(
+    column: $table.budgetUpdatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get membersCanEditSharedPrices => $composableBuilder(
+    column: $table.membersCanEditSharedPrices,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get membersCanEditSharedLists => $composableBuilder(
+    column: $table.membersCanEditSharedLists,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get membersCanEditSharedExpenses => $composableBuilder(
+    column: $table.membersCanEditSharedExpenses,
+    builder: (column) => ColumnFilters(column),
+  );
+
   ColumnFilters<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
     builder: (column) => ColumnFilters(column),
@@ -6689,6 +8463,56 @@ class $$HouseholdGroupsTableFilterComposer
           }) => $$GroupMembersTableFilterComposer(
             $db: $db,
             $table: $db.groupMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> groceryPriceEntriesRefs(
+    Expression<bool> Function($$GroceryPriceEntriesTableFilterComposer f) f,
+  ) {
+    final $$GroceryPriceEntriesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.groceryPriceEntries,
+      getReferencedColumn: (t) => t.householdGroupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryPriceEntriesTableFilterComposer(
+            $db: $db,
+            $table: $db.groceryPriceEntries,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> groceryListsRefs(
+    Expression<bool> Function($$GroceryListsTableFilterComposer f) f,
+  ) {
+    final $$GroceryListsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.groceryLists,
+      getReferencedColumn: (t) => t.householdGroupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryListsTableFilterComposer(
+            $db: $db,
+            $table: $db.groceryLists,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6772,6 +8596,32 @@ class $$HouseholdGroupsTableFilterComposer
     );
     return f(composer);
   }
+
+  Expression<bool> householdActivityEventsRefs(
+    Expression<bool> Function($$HouseholdActivityEventsTableFilterComposer f) f,
+  ) {
+    final $$HouseholdActivityEventsTableFilterComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.householdActivityEvents,
+          getReferencedColumn: (t) => t.groupId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$HouseholdActivityEventsTableFilterComposer(
+                $db: $db,
+                $table: $db.householdActivityEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$HouseholdGroupsTableOrderingComposer
@@ -6800,6 +8650,36 @@ class $$HouseholdGroupsTableOrderingComposer
 
   ColumnOrderings<String> get colorHex => $composableBuilder(
     column: $table.colorHex,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get budgetAmount => $composableBuilder(
+    column: $table.budgetAmount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get budgetPeriod => $composableBuilder(
+    column: $table.budgetPeriod,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get budgetUpdatedAt => $composableBuilder(
+    column: $table.budgetUpdatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get membersCanEditSharedPrices => $composableBuilder(
+    column: $table.membersCanEditSharedPrices,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get membersCanEditSharedLists => $composableBuilder(
+    column: $table.membersCanEditSharedLists,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get membersCanEditSharedExpenses => $composableBuilder(
+    column: $table.membersCanEditSharedExpenses,
     builder: (column) => ColumnOrderings(column),
   );
 
@@ -6837,6 +8717,36 @@ class $$HouseholdGroupsTableAnnotationComposer
   GeneratedColumn<String> get colorHex =>
       $composableBuilder(column: $table.colorHex, builder: (column) => column);
 
+  GeneratedColumn<double> get budgetAmount => $composableBuilder(
+    column: $table.budgetAmount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get budgetPeriod => $composableBuilder(
+    column: $table.budgetPeriod,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get budgetUpdatedAt => $composableBuilder(
+    column: $table.budgetUpdatedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get membersCanEditSharedPrices => $composableBuilder(
+    column: $table.membersCanEditSharedPrices,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get membersCanEditSharedLists => $composableBuilder(
+    column: $table.membersCanEditSharedLists,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get membersCanEditSharedExpenses => $composableBuilder(
+    column: $table.membersCanEditSharedExpenses,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<bool> get isArchived => $composableBuilder(
     column: $table.isArchived,
     builder: (column) => column,
@@ -6861,6 +8771,57 @@ class $$HouseholdGroupsTableAnnotationComposer
           }) => $$GroupMembersTableAnnotationComposer(
             $db: $db,
             $table: $db.groupMembers,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<T> groceryPriceEntriesRefs<T extends Object>(
+    Expression<T> Function($$GroceryPriceEntriesTableAnnotationComposer a) f,
+  ) {
+    final $$GroceryPriceEntriesTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.groceryPriceEntries,
+          getReferencedColumn: (t) => t.householdGroupId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$GroceryPriceEntriesTableAnnotationComposer(
+                $db: $db,
+                $table: $db.groceryPriceEntries,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
+
+  Expression<T> groceryListsRefs<T extends Object>(
+    Expression<T> Function($$GroceryListsTableAnnotationComposer a) f,
+  ) {
+    final $$GroceryListsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.groceryLists,
+      getReferencedColumn: (t) => t.householdGroupId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$GroceryListsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.groceryLists,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -6944,6 +8905,33 @@ class $$HouseholdGroupsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> householdActivityEventsRefs<T extends Object>(
+    Expression<T> Function($$HouseholdActivityEventsTableAnnotationComposer a)
+    f,
+  ) {
+    final $$HouseholdActivityEventsTableAnnotationComposer composer =
+        $composerBuilder(
+          composer: this,
+          getCurrentColumn: (t) => t.id,
+          referencedTable: $db.householdActivityEvents,
+          getReferencedColumn: (t) => t.groupId,
+          builder:
+              (
+                joinBuilder, {
+                $addJoinBuilderToRootComposer,
+                $removeJoinBuilderFromRootComposer,
+              }) => $$HouseholdActivityEventsTableAnnotationComposer(
+                $db: $db,
+                $table: $db.householdActivityEvents,
+                $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+                joinBuilder: joinBuilder,
+                $removeJoinBuilderFromRootComposer:
+                    $removeJoinBuilderFromRootComposer,
+              ),
+        );
+    return f(composer);
+  }
 }
 
 class $$HouseholdGroupsTableTableManager
@@ -6961,9 +8949,12 @@ class $$HouseholdGroupsTableTableManager
           HouseholdGroup,
           PrefetchHooks Function({
             bool groupMembersRefs,
+            bool groceryPriceEntriesRefs,
+            bool groceryListsRefs,
             bool expensesRefs,
             bool paymentRecordsRefs,
             bool remindersRefs,
+            bool householdActivityEventsRefs,
           })
         > {
   $$HouseholdGroupsTableTableManager(
@@ -6985,6 +8976,12 @@ class $$HouseholdGroupsTableTableManager
                 Value<String> name = const Value.absent(),
                 Value<String?> description = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
+                Value<double?> budgetAmount = const Value.absent(),
+                Value<String?> budgetPeriod = const Value.absent(),
+                Value<DateTime?> budgetUpdatedAt = const Value.absent(),
+                Value<bool> membersCanEditSharedPrices = const Value.absent(),
+                Value<bool> membersCanEditSharedLists = const Value.absent(),
+                Value<bool> membersCanEditSharedExpenses = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -6993,6 +8990,12 @@ class $$HouseholdGroupsTableTableManager
                 name: name,
                 description: description,
                 colorHex: colorHex,
+                budgetAmount: budgetAmount,
+                budgetPeriod: budgetPeriod,
+                budgetUpdatedAt: budgetUpdatedAt,
+                membersCanEditSharedPrices: membersCanEditSharedPrices,
+                membersCanEditSharedLists: membersCanEditSharedLists,
+                membersCanEditSharedExpenses: membersCanEditSharedExpenses,
                 isArchived: isArchived,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -7003,6 +9006,12 @@ class $$HouseholdGroupsTableTableManager
                 required String name,
                 Value<String?> description = const Value.absent(),
                 Value<String> colorHex = const Value.absent(),
+                Value<double?> budgetAmount = const Value.absent(),
+                Value<String?> budgetPeriod = const Value.absent(),
+                Value<DateTime?> budgetUpdatedAt = const Value.absent(),
+                Value<bool> membersCanEditSharedPrices = const Value.absent(),
+                Value<bool> membersCanEditSharedLists = const Value.absent(),
+                Value<bool> membersCanEditSharedExpenses = const Value.absent(),
                 Value<bool> isArchived = const Value.absent(),
                 required DateTime createdAt,
                 Value<int> rowid = const Value.absent(),
@@ -7011,6 +9020,12 @@ class $$HouseholdGroupsTableTableManager
                 name: name,
                 description: description,
                 colorHex: colorHex,
+                budgetAmount: budgetAmount,
+                budgetPeriod: budgetPeriod,
+                budgetUpdatedAt: budgetUpdatedAt,
+                membersCanEditSharedPrices: membersCanEditSharedPrices,
+                membersCanEditSharedLists: membersCanEditSharedLists,
+                membersCanEditSharedExpenses: membersCanEditSharedExpenses,
                 isArchived: isArchived,
                 createdAt: createdAt,
                 rowid: rowid,
@@ -7026,17 +9041,23 @@ class $$HouseholdGroupsTableTableManager
           prefetchHooksCallback:
               ({
                 groupMembersRefs = false,
+                groceryPriceEntriesRefs = false,
+                groceryListsRefs = false,
                 expensesRefs = false,
                 paymentRecordsRefs = false,
                 remindersRefs = false,
+                householdActivityEventsRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (groupMembersRefs) db.groupMembers,
+                    if (groceryPriceEntriesRefs) db.groceryPriceEntries,
+                    if (groceryListsRefs) db.groceryLists,
                     if (expensesRefs) db.expenses,
                     if (paymentRecordsRefs) db.paymentRecords,
                     if (remindersRefs) db.reminders,
+                    if (householdActivityEventsRefs) db.householdActivityEvents,
                   ],
                   addJoins: null,
                   getPrefetchedDataCallback: (items) async {
@@ -7059,6 +9080,48 @@ class $$HouseholdGroupsTableTableManager
                           referencedItemsForCurrentItem:
                               (item, referencedItems) => referencedItems.where(
                                 (e) => e.groupId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (groceryPriceEntriesRefs)
+                        await $_getPrefetchedData<
+                          HouseholdGroup,
+                          $HouseholdGroupsTable,
+                          GroceryPriceEntry
+                        >(
+                          currentTable: table,
+                          referencedTable: $$HouseholdGroupsTableReferences
+                              ._groceryPriceEntriesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$HouseholdGroupsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).groceryPriceEntriesRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.householdGroupId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
+                      if (groceryListsRefs)
+                        await $_getPrefetchedData<
+                          HouseholdGroup,
+                          $HouseholdGroupsTable,
+                          GroceryList
+                        >(
+                          currentTable: table,
+                          referencedTable: $$HouseholdGroupsTableReferences
+                              ._groceryListsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$HouseholdGroupsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).groceryListsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.householdGroupId == item.id,
                               ),
                           typedResults: items,
                         ),
@@ -7125,6 +9188,27 @@ class $$HouseholdGroupsTableTableManager
                               ),
                           typedResults: items,
                         ),
+                      if (householdActivityEventsRefs)
+                        await $_getPrefetchedData<
+                          HouseholdGroup,
+                          $HouseholdGroupsTable,
+                          HouseholdActivityEvent
+                        >(
+                          currentTable: table,
+                          referencedTable: $$HouseholdGroupsTableReferences
+                              ._householdActivityEventsRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$HouseholdGroupsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).householdActivityEventsRefs,
+                          referencedItemsForCurrentItem:
+                              (item, referencedItems) => referencedItems.where(
+                                (e) => e.groupId == item.id,
+                              ),
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -7147,9 +9231,12 @@ typedef $$HouseholdGroupsTableProcessedTableManager =
       HouseholdGroup,
       PrefetchHooks Function({
         bool groupMembersRefs,
+        bool groceryPriceEntriesRefs,
+        bool groceryListsRefs,
         bool expensesRefs,
         bool paymentRecordsRefs,
         bool remindersRefs,
+        bool householdActivityEventsRefs,
       })
     >;
 typedef $$GroupMembersTableCreateCompanionBuilder =
@@ -8654,6 +10741,7 @@ typedef $$GroceryPriceEntriesTableCreateCompanionBuilder =
       required String id,
       required String itemId,
       required String storeId,
+      Value<String?> householdGroupId,
       required double price,
       required double quantity,
       Value<String?> unit,
@@ -8666,6 +10754,7 @@ typedef $$GroceryPriceEntriesTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> itemId,
       Value<String> storeId,
+      Value<String?> householdGroupId,
       Value<double> price,
       Value<double> quantity,
       Value<String?> unit,
@@ -8718,6 +10807,28 @@ final class $$GroceryPriceEntriesTableReferences
       $_db.stores,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_storeIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $HouseholdGroupsTable _householdGroupIdTable(_$AppDatabase db) =>
+      db.householdGroups.createAlias(
+        $_aliasNameGenerator(
+          db.groceryPriceEntries.householdGroupId,
+          db.householdGroups.id,
+        ),
+      );
+
+  $$HouseholdGroupsTableProcessedTableManager? get householdGroupId {
+    final $_column = $_itemColumn<String>('household_group_id');
+    if ($_column == null) return null;
+    final manager = $$HouseholdGroupsTableTableManager(
+      $_db,
+      $_db.householdGroups,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_householdGroupIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -8801,6 +10912,29 @@ class $$GroceryPriceEntriesTableFilterComposer
           }) => $$StoresTableFilterComposer(
             $db: $db,
             $table: $db.stores,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$HouseholdGroupsTableFilterComposer get householdGroupId {
+    final $$HouseholdGroupsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.householdGroupId,
+      referencedTable: $db.householdGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HouseholdGroupsTableFilterComposer(
+            $db: $db,
+            $table: $db.householdGroups,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -8895,6 +11029,29 @@ class $$GroceryPriceEntriesTableOrderingComposer
     );
     return composer;
   }
+
+  $$HouseholdGroupsTableOrderingComposer get householdGroupId {
+    final $$HouseholdGroupsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.householdGroupId,
+      referencedTable: $db.householdGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HouseholdGroupsTableOrderingComposer(
+            $db: $db,
+            $table: $db.householdGroups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$GroceryPriceEntriesTableAnnotationComposer
@@ -8971,6 +11128,29 @@ class $$GroceryPriceEntriesTableAnnotationComposer
     );
     return composer;
   }
+
+  $$HouseholdGroupsTableAnnotationComposer get householdGroupId {
+    final $$HouseholdGroupsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.householdGroupId,
+      referencedTable: $db.householdGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HouseholdGroupsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.householdGroups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$GroceryPriceEntriesTableTableManager
@@ -8986,7 +11166,11 @@ class $$GroceryPriceEntriesTableTableManager
           $$GroceryPriceEntriesTableUpdateCompanionBuilder,
           (GroceryPriceEntry, $$GroceryPriceEntriesTableReferences),
           GroceryPriceEntry,
-          PrefetchHooks Function({bool itemId, bool storeId})
+          PrefetchHooks Function({
+            bool itemId,
+            bool storeId,
+            bool householdGroupId,
+          })
         > {
   $$GroceryPriceEntriesTableTableManager(
     _$AppDatabase db,
@@ -9012,6 +11196,7 @@ class $$GroceryPriceEntriesTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> itemId = const Value.absent(),
                 Value<String> storeId = const Value.absent(),
+                Value<String?> householdGroupId = const Value.absent(),
                 Value<double> price = const Value.absent(),
                 Value<double> quantity = const Value.absent(),
                 Value<String?> unit = const Value.absent(),
@@ -9022,6 +11207,7 @@ class $$GroceryPriceEntriesTableTableManager
                 id: id,
                 itemId: itemId,
                 storeId: storeId,
+                householdGroupId: householdGroupId,
                 price: price,
                 quantity: quantity,
                 unit: unit,
@@ -9034,6 +11220,7 @@ class $$GroceryPriceEntriesTableTableManager
                 required String id,
                 required String itemId,
                 required String storeId,
+                Value<String?> householdGroupId = const Value.absent(),
                 required double price,
                 required double quantity,
                 Value<String?> unit = const Value.absent(),
@@ -9044,6 +11231,7 @@ class $$GroceryPriceEntriesTableTableManager
                 id: id,
                 itemId: itemId,
                 storeId: storeId,
+                householdGroupId: householdGroupId,
                 price: price,
                 quantity: quantity,
                 unit: unit,
@@ -9059,64 +11247,80 @@ class $$GroceryPriceEntriesTableTableManager
                 ),
               )
               .toList(),
-          prefetchHooksCallback: ({itemId = false, storeId = false}) {
-            return PrefetchHooks(
-              db: db,
-              explicitlyWatchedTables: [],
-              addJoins:
-                  <
-                    T extends TableManagerState<
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic,
-                      dynamic
-                    >
-                  >(state) {
-                    if (itemId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.itemId,
-                                referencedTable:
-                                    $$GroceryPriceEntriesTableReferences
-                                        ._itemIdTable(db),
-                                referencedColumn:
-                                    $$GroceryPriceEntriesTableReferences
-                                        ._itemIdTable(db)
-                                        .id,
-                              )
-                              as T;
-                    }
-                    if (storeId) {
-                      state =
-                          state.withJoin(
-                                currentTable: table,
-                                currentColumn: table.storeId,
-                                referencedTable:
-                                    $$GroceryPriceEntriesTableReferences
-                                        ._storeIdTable(db),
-                                referencedColumn:
-                                    $$GroceryPriceEntriesTableReferences
-                                        ._storeIdTable(db)
-                                        .id,
-                              )
-                              as T;
-                    }
+          prefetchHooksCallback:
+              ({itemId = false, storeId = false, householdGroupId = false}) {
+                return PrefetchHooks(
+                  db: db,
+                  explicitlyWatchedTables: [],
+                  addJoins:
+                      <
+                        T extends TableManagerState<
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic,
+                          dynamic
+                        >
+                      >(state) {
+                        if (itemId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.itemId,
+                                    referencedTable:
+                                        $$GroceryPriceEntriesTableReferences
+                                            ._itemIdTable(db),
+                                    referencedColumn:
+                                        $$GroceryPriceEntriesTableReferences
+                                            ._itemIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (storeId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.storeId,
+                                    referencedTable:
+                                        $$GroceryPriceEntriesTableReferences
+                                            ._storeIdTable(db),
+                                    referencedColumn:
+                                        $$GroceryPriceEntriesTableReferences
+                                            ._storeIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (householdGroupId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.householdGroupId,
+                                    referencedTable:
+                                        $$GroceryPriceEntriesTableReferences
+                                            ._householdGroupIdTable(db),
+                                    referencedColumn:
+                                        $$GroceryPriceEntriesTableReferences
+                                            ._householdGroupIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
 
-                    return state;
+                        return state;
+                      },
+                  getPrefetchedDataCallback: (items) async {
+                    return [];
                   },
-              getPrefetchedDataCallback: (items) async {
-                return [];
+                );
               },
-            );
-          },
         ),
       );
 }
@@ -9133,13 +11337,14 @@ typedef $$GroceryPriceEntriesTableProcessedTableManager =
       $$GroceryPriceEntriesTableUpdateCompanionBuilder,
       (GroceryPriceEntry, $$GroceryPriceEntriesTableReferences),
       GroceryPriceEntry,
-      PrefetchHooks Function({bool itemId, bool storeId})
+      PrefetchHooks Function({bool itemId, bool storeId, bool householdGroupId})
     >;
 typedef $$GroceryListsTableCreateCompanionBuilder =
     GroceryListsCompanion Function({
       required String id,
       required String title,
       Value<String?> plannedStoreId,
+      Value<String?> householdGroupId,
       Value<DateTime?> plannedDate,
       Value<String> status,
       required DateTime createdAt,
@@ -9150,6 +11355,7 @@ typedef $$GroceryListsTableUpdateCompanionBuilder =
       Value<String> id,
       Value<String> title,
       Value<String?> plannedStoreId,
+      Value<String?> householdGroupId,
       Value<DateTime?> plannedDate,
       Value<String> status,
       Value<DateTime> createdAt,
@@ -9173,6 +11379,28 @@ final class $$GroceryListsTableReferences
       $_db.stores,
     ).filter((f) => f.id.sqlEquals($_column));
     final item = $_typedResult.readTableOrNull(_plannedStoreIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+
+  static $HouseholdGroupsTable _householdGroupIdTable(_$AppDatabase db) =>
+      db.householdGroups.createAlias(
+        $_aliasNameGenerator(
+          db.groceryLists.householdGroupId,
+          db.householdGroups.id,
+        ),
+      );
+
+  $$HouseholdGroupsTableProcessedTableManager? get householdGroupId {
+    final $_column = $_itemColumn<String>('household_group_id');
+    if ($_column == null) return null;
+    final manager = $$HouseholdGroupsTableTableManager(
+      $_db,
+      $_db.householdGroups,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_householdGroupIdTable($_db));
     if (item == null) return manager;
     return ProcessedTableManager(
       manager.$state.copyWith(prefetchedData: [item]),
@@ -9251,6 +11479,29 @@ class $$GroceryListsTableFilterComposer
           }) => $$StoresTableFilterComposer(
             $db: $db,
             $table: $db.stores,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
+  $$HouseholdGroupsTableFilterComposer get householdGroupId {
+    final $$HouseholdGroupsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.householdGroupId,
+      referencedTable: $db.householdGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HouseholdGroupsTableFilterComposer(
+            $db: $db,
+            $table: $db.householdGroups,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -9342,6 +11593,29 @@ class $$GroceryListsTableOrderingComposer
     );
     return composer;
   }
+
+  $$HouseholdGroupsTableOrderingComposer get householdGroupId {
+    final $$HouseholdGroupsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.householdGroupId,
+      referencedTable: $db.householdGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HouseholdGroupsTableOrderingComposer(
+            $db: $db,
+            $table: $db.householdGroups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
 }
 
 class $$GroceryListsTableAnnotationComposer
@@ -9393,6 +11667,29 @@ class $$GroceryListsTableAnnotationComposer
     return composer;
   }
 
+  $$HouseholdGroupsTableAnnotationComposer get householdGroupId {
+    final $$HouseholdGroupsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.householdGroupId,
+      referencedTable: $db.householdGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HouseholdGroupsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.householdGroups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+
   Expression<T> groceryListItemsRefs<T extends Object>(
     Expression<T> Function($$GroceryListItemsTableAnnotationComposer a) f,
   ) {
@@ -9434,6 +11731,7 @@ class $$GroceryListsTableTableManager
           GroceryList,
           PrefetchHooks Function({
             bool plannedStoreId,
+            bool householdGroupId,
             bool groceryListItemsRefs,
           })
         > {
@@ -9453,6 +11751,7 @@ class $$GroceryListsTableTableManager
                 Value<String> id = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String?> plannedStoreId = const Value.absent(),
+                Value<String?> householdGroupId = const Value.absent(),
                 Value<DateTime?> plannedDate = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 Value<DateTime> createdAt = const Value.absent(),
@@ -9461,6 +11760,7 @@ class $$GroceryListsTableTableManager
                 id: id,
                 title: title,
                 plannedStoreId: plannedStoreId,
+                householdGroupId: householdGroupId,
                 plannedDate: plannedDate,
                 status: status,
                 createdAt: createdAt,
@@ -9471,6 +11771,7 @@ class $$GroceryListsTableTableManager
                 required String id,
                 required String title,
                 Value<String?> plannedStoreId = const Value.absent(),
+                Value<String?> householdGroupId = const Value.absent(),
                 Value<DateTime?> plannedDate = const Value.absent(),
                 Value<String> status = const Value.absent(),
                 required DateTime createdAt,
@@ -9479,6 +11780,7 @@ class $$GroceryListsTableTableManager
                 id: id,
                 title: title,
                 plannedStoreId: plannedStoreId,
+                householdGroupId: householdGroupId,
                 plannedDate: plannedDate,
                 status: status,
                 createdAt: createdAt,
@@ -9493,7 +11795,11 @@ class $$GroceryListsTableTableManager
               )
               .toList(),
           prefetchHooksCallback:
-              ({plannedStoreId = false, groceryListItemsRefs = false}) {
+              ({
+                plannedStoreId = false,
+                householdGroupId = false,
+                groceryListItemsRefs = false,
+              }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
@@ -9526,6 +11832,21 @@ class $$GroceryListsTableTableManager
                                     referencedColumn:
                                         $$GroceryListsTableReferences
                                             ._plannedStoreIdTable(db)
+                                            .id,
+                                  )
+                                  as T;
+                        }
+                        if (householdGroupId) {
+                          state =
+                              state.withJoin(
+                                    currentTable: table,
+                                    currentColumn: table.householdGroupId,
+                                    referencedTable:
+                                        $$GroceryListsTableReferences
+                                            ._householdGroupIdTable(db),
+                                    referencedColumn:
+                                        $$GroceryListsTableReferences
+                                            ._householdGroupIdTable(db)
                                             .id,
                                   )
                                   as T;
@@ -9576,7 +11897,11 @@ typedef $$GroceryListsTableProcessedTableManager =
       $$GroceryListsTableUpdateCompanionBuilder,
       (GroceryList, $$GroceryListsTableReferences),
       GroceryList,
-      PrefetchHooks Function({bool plannedStoreId, bool groceryListItemsRefs})
+      PrefetchHooks Function({
+        bool plannedStoreId,
+        bool householdGroupId,
+        bool groceryListItemsRefs,
+      })
     >;
 typedef $$GroceryListItemsTableCreateCompanionBuilder =
     GroceryListItemsCompanion Function({
@@ -12128,6 +14453,12 @@ typedef $$RemindersTableCreateCompanionBuilder =
       Value<String?> expenseId,
       required String title,
       Value<String?> body,
+      Value<String> kind,
+      Value<String?> recurrenceRule,
+      Value<String?> categoryHint,
+      Value<double?> amountHint,
+      Value<String?> payerMemberId,
+      Value<String?> splitTypeHint,
       required DateTime dueAt,
       Value<bool> notificationsEnabled,
       Value<bool> isCompleted,
@@ -12141,6 +14472,12 @@ typedef $$RemindersTableUpdateCompanionBuilder =
       Value<String?> expenseId,
       Value<String> title,
       Value<String?> body,
+      Value<String> kind,
+      Value<String?> recurrenceRule,
+      Value<String?> categoryHint,
+      Value<double?> amountHint,
+      Value<String?> payerMemberId,
+      Value<String?> splitTypeHint,
       Value<DateTime> dueAt,
       Value<bool> notificationsEnabled,
       Value<bool> isCompleted,
@@ -12212,6 +14549,36 @@ class $$RemindersTableFilterComposer
 
   ColumnFilters<String> get body => $composableBuilder(
     column: $table.body,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get recurrenceRule => $composableBuilder(
+    column: $table.recurrenceRule,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get categoryHint => $composableBuilder(
+    column: $table.categoryHint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amountHint => $composableBuilder(
+    column: $table.amountHint,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payerMemberId => $composableBuilder(
+    column: $table.payerMemberId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get splitTypeHint => $composableBuilder(
+    column: $table.splitTypeHint,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -12306,6 +14673,36 @@ class $$RemindersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get recurrenceRule => $composableBuilder(
+    column: $table.recurrenceRule,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get categoryHint => $composableBuilder(
+    column: $table.categoryHint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amountHint => $composableBuilder(
+    column: $table.amountHint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payerMemberId => $composableBuilder(
+    column: $table.payerMemberId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get splitTypeHint => $composableBuilder(
+    column: $table.splitTypeHint,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<DateTime> get dueAt => $composableBuilder(
     column: $table.dueAt,
     builder: (column) => ColumnOrderings(column),
@@ -12390,6 +14787,34 @@ class $$RemindersTableAnnotationComposer
 
   GeneratedColumn<String> get body =>
       $composableBuilder(column: $table.body, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get recurrenceRule => $composableBuilder(
+    column: $table.recurrenceRule,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get categoryHint => $composableBuilder(
+    column: $table.categoryHint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<double> get amountHint => $composableBuilder(
+    column: $table.amountHint,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get payerMemberId => $composableBuilder(
+    column: $table.payerMemberId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get splitTypeHint => $composableBuilder(
+    column: $table.splitTypeHint,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<DateTime> get dueAt =>
       $composableBuilder(column: $table.dueAt, builder: (column) => column);
@@ -12487,6 +14912,12 @@ class $$RemindersTableTableManager
                 Value<String?> expenseId = const Value.absent(),
                 Value<String> title = const Value.absent(),
                 Value<String?> body = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> recurrenceRule = const Value.absent(),
+                Value<String?> categoryHint = const Value.absent(),
+                Value<double?> amountHint = const Value.absent(),
+                Value<String?> payerMemberId = const Value.absent(),
+                Value<String?> splitTypeHint = const Value.absent(),
                 Value<DateTime> dueAt = const Value.absent(),
                 Value<bool> notificationsEnabled = const Value.absent(),
                 Value<bool> isCompleted = const Value.absent(),
@@ -12498,6 +14929,12 @@ class $$RemindersTableTableManager
                 expenseId: expenseId,
                 title: title,
                 body: body,
+                kind: kind,
+                recurrenceRule: recurrenceRule,
+                categoryHint: categoryHint,
+                amountHint: amountHint,
+                payerMemberId: payerMemberId,
+                splitTypeHint: splitTypeHint,
                 dueAt: dueAt,
                 notificationsEnabled: notificationsEnabled,
                 isCompleted: isCompleted,
@@ -12511,6 +14948,12 @@ class $$RemindersTableTableManager
                 Value<String?> expenseId = const Value.absent(),
                 required String title,
                 Value<String?> body = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> recurrenceRule = const Value.absent(),
+                Value<String?> categoryHint = const Value.absent(),
+                Value<double?> amountHint = const Value.absent(),
+                Value<String?> payerMemberId = const Value.absent(),
+                Value<String?> splitTypeHint = const Value.absent(),
                 required DateTime dueAt,
                 Value<bool> notificationsEnabled = const Value.absent(),
                 Value<bool> isCompleted = const Value.absent(),
@@ -12522,6 +14965,12 @@ class $$RemindersTableTableManager
                 expenseId: expenseId,
                 title: title,
                 body: body,
+                kind: kind,
+                recurrenceRule: recurrenceRule,
+                categoryHint: categoryHint,
+                amountHint: amountHint,
+                payerMemberId: payerMemberId,
+                splitTypeHint: splitTypeHint,
                 dueAt: dueAt,
                 notificationsEnabled: notificationsEnabled,
                 isCompleted: isCompleted,
@@ -12607,6 +15056,605 @@ typedef $$RemindersTableProcessedTableManager =
       (Reminder, $$RemindersTableReferences),
       Reminder,
       PrefetchHooks Function({bool groupId, bool expenseId})
+    >;
+typedef $$HouseholdActivityEventsTableCreateCompanionBuilder =
+    HouseholdActivityEventsCompanion Function({
+      required String id,
+      required String groupId,
+      required String type,
+      Value<String?> actorName,
+      Value<double?> amount,
+      Value<String?> title,
+      required DateTime occurredAt,
+      required DateTime createdAt,
+      Value<int> rowid,
+    });
+typedef $$HouseholdActivityEventsTableUpdateCompanionBuilder =
+    HouseholdActivityEventsCompanion Function({
+      Value<String> id,
+      Value<String> groupId,
+      Value<String> type,
+      Value<String?> actorName,
+      Value<double?> amount,
+      Value<String?> title,
+      Value<DateTime> occurredAt,
+      Value<DateTime> createdAt,
+      Value<int> rowid,
+    });
+
+final class $$HouseholdActivityEventsTableReferences
+    extends
+        BaseReferences<
+          _$AppDatabase,
+          $HouseholdActivityEventsTable,
+          HouseholdActivityEvent
+        > {
+  $$HouseholdActivityEventsTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $HouseholdGroupsTable _groupIdTable(_$AppDatabase db) =>
+      db.householdGroups.createAlias(
+        $_aliasNameGenerator(
+          db.householdActivityEvents.groupId,
+          db.householdGroups.id,
+        ),
+      );
+
+  $$HouseholdGroupsTableProcessedTableManager get groupId {
+    final $_column = $_itemColumn<String>('group_id')!;
+
+    final manager = $$HouseholdGroupsTableTableManager(
+      $_db,
+      $_db.householdGroups,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_groupIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$HouseholdActivityEventsTableFilterComposer
+    extends Composer<_$AppDatabase, $HouseholdActivityEventsTable> {
+  $$HouseholdActivityEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get actorName => $composableBuilder(
+    column: $table.actorName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$HouseholdGroupsTableFilterComposer get groupId {
+    final $$HouseholdGroupsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.householdGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HouseholdGroupsTableFilterComposer(
+            $db: $db,
+            $table: $db.householdGroups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$HouseholdActivityEventsTableOrderingComposer
+    extends Composer<_$AppDatabase, $HouseholdActivityEventsTable> {
+  $$HouseholdActivityEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get actorName => $composableBuilder(
+    column: $table.actorName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get amount => $composableBuilder(
+    column: $table.amount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$HouseholdGroupsTableOrderingComposer get groupId {
+    final $$HouseholdGroupsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.householdGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HouseholdGroupsTableOrderingComposer(
+            $db: $db,
+            $table: $db.householdGroups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$HouseholdActivityEventsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $HouseholdActivityEventsTable> {
+  $$HouseholdActivityEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<String> get actorName =>
+      $composableBuilder(column: $table.actorName, builder: (column) => column);
+
+  GeneratedColumn<double> get amount =>
+      $composableBuilder(column: $table.amount, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get occurredAt => $composableBuilder(
+    column: $table.occurredAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  $$HouseholdGroupsTableAnnotationComposer get groupId {
+    final $$HouseholdGroupsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.groupId,
+      referencedTable: $db.householdGroups,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$HouseholdGroupsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.householdGroups,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$HouseholdActivityEventsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $HouseholdActivityEventsTable,
+          HouseholdActivityEvent,
+          $$HouseholdActivityEventsTableFilterComposer,
+          $$HouseholdActivityEventsTableOrderingComposer,
+          $$HouseholdActivityEventsTableAnnotationComposer,
+          $$HouseholdActivityEventsTableCreateCompanionBuilder,
+          $$HouseholdActivityEventsTableUpdateCompanionBuilder,
+          (HouseholdActivityEvent, $$HouseholdActivityEventsTableReferences),
+          HouseholdActivityEvent,
+          PrefetchHooks Function({bool groupId})
+        > {
+  $$HouseholdActivityEventsTableTableManager(
+    _$AppDatabase db,
+    $HouseholdActivityEventsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$HouseholdActivityEventsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$HouseholdActivityEventsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$HouseholdActivityEventsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> groupId = const Value.absent(),
+                Value<String> type = const Value.absent(),
+                Value<String?> actorName = const Value.absent(),
+                Value<double?> amount = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                Value<DateTime> occurredAt = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => HouseholdActivityEventsCompanion(
+                id: id,
+                groupId: groupId,
+                type: type,
+                actorName: actorName,
+                amount: amount,
+                title: title,
+                occurredAt: occurredAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String groupId,
+                required String type,
+                Value<String?> actorName = const Value.absent(),
+                Value<double?> amount = const Value.absent(),
+                Value<String?> title = const Value.absent(),
+                required DateTime occurredAt,
+                required DateTime createdAt,
+                Value<int> rowid = const Value.absent(),
+              }) => HouseholdActivityEventsCompanion.insert(
+                id: id,
+                groupId: groupId,
+                type: type,
+                actorName: actorName,
+                amount: amount,
+                title: title,
+                occurredAt: occurredAt,
+                createdAt: createdAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable(table),
+                  $$HouseholdActivityEventsTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({groupId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (groupId) {
+                      state =
+                          state.withJoin(
+                                currentTable: table,
+                                currentColumn: table.groupId,
+                                referencedTable:
+                                    $$HouseholdActivityEventsTableReferences
+                                        ._groupIdTable(db),
+                                referencedColumn:
+                                    $$HouseholdActivityEventsTableReferences
+                                        ._groupIdTable(db)
+                                        .id,
+                              )
+                              as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$HouseholdActivityEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $HouseholdActivityEventsTable,
+      HouseholdActivityEvent,
+      $$HouseholdActivityEventsTableFilterComposer,
+      $$HouseholdActivityEventsTableOrderingComposer,
+      $$HouseholdActivityEventsTableAnnotationComposer,
+      $$HouseholdActivityEventsTableCreateCompanionBuilder,
+      $$HouseholdActivityEventsTableUpdateCompanionBuilder,
+      (HouseholdActivityEvent, $$HouseholdActivityEventsTableReferences),
+      HouseholdActivityEvent,
+      PrefetchHooks Function({bool groupId})
+    >;
+typedef $$PriceSearchCachesTableCreateCompanionBuilder =
+    PriceSearchCachesCompanion Function({
+      required String id,
+      required String queryKey,
+      required String payloadJson,
+      required DateTime cachedAt,
+      Value<int> rowid,
+    });
+typedef $$PriceSearchCachesTableUpdateCompanionBuilder =
+    PriceSearchCachesCompanion Function({
+      Value<String> id,
+      Value<String> queryKey,
+      Value<String> payloadJson,
+      Value<DateTime> cachedAt,
+      Value<int> rowid,
+    });
+
+class $$PriceSearchCachesTableFilterComposer
+    extends Composer<_$AppDatabase, $PriceSearchCachesTable> {
+  $$PriceSearchCachesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get queryKey => $composableBuilder(
+    column: $table.queryKey,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get cachedAt => $composableBuilder(
+    column: $table.cachedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PriceSearchCachesTableOrderingComposer
+    extends Composer<_$AppDatabase, $PriceSearchCachesTable> {
+  $$PriceSearchCachesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get queryKey => $composableBuilder(
+    column: $table.queryKey,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get cachedAt => $composableBuilder(
+    column: $table.cachedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PriceSearchCachesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PriceSearchCachesTable> {
+  $$PriceSearchCachesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get queryKey =>
+      $composableBuilder(column: $table.queryKey, builder: (column) => column);
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get cachedAt =>
+      $composableBuilder(column: $table.cachedAt, builder: (column) => column);
+}
+
+class $$PriceSearchCachesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PriceSearchCachesTable,
+          PriceSearchCache,
+          $$PriceSearchCachesTableFilterComposer,
+          $$PriceSearchCachesTableOrderingComposer,
+          $$PriceSearchCachesTableAnnotationComposer,
+          $$PriceSearchCachesTableCreateCompanionBuilder,
+          $$PriceSearchCachesTableUpdateCompanionBuilder,
+          (
+            PriceSearchCache,
+            BaseReferences<
+              _$AppDatabase,
+              $PriceSearchCachesTable,
+              PriceSearchCache
+            >,
+          ),
+          PriceSearchCache,
+          PrefetchHooks Function()
+        > {
+  $$PriceSearchCachesTableTableManager(
+    _$AppDatabase db,
+    $PriceSearchCachesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PriceSearchCachesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PriceSearchCachesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PriceSearchCachesTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> queryKey = const Value.absent(),
+                Value<String> payloadJson = const Value.absent(),
+                Value<DateTime> cachedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PriceSearchCachesCompanion(
+                id: id,
+                queryKey: queryKey,
+                payloadJson: payloadJson,
+                cachedAt: cachedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String queryKey,
+                required String payloadJson,
+                required DateTime cachedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => PriceSearchCachesCompanion.insert(
+                id: id,
+                queryKey: queryKey,
+                payloadJson: payloadJson,
+                cachedAt: cachedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PriceSearchCachesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PriceSearchCachesTable,
+      PriceSearchCache,
+      $$PriceSearchCachesTableFilterComposer,
+      $$PriceSearchCachesTableOrderingComposer,
+      $$PriceSearchCachesTableAnnotationComposer,
+      $$PriceSearchCachesTableCreateCompanionBuilder,
+      $$PriceSearchCachesTableUpdateCompanionBuilder,
+      (
+        PriceSearchCache,
+        BaseReferences<
+          _$AppDatabase,
+          $PriceSearchCachesTable,
+          PriceSearchCache
+        >,
+      ),
+      PriceSearchCache,
+      PrefetchHooks Function()
     >;
 typedef $$AppSettingsTableCreateCompanionBuilder =
     AppSettingsCompanion Function({
@@ -12903,6 +15951,13 @@ class $AppDatabaseManager {
       $$PaymentRecordsTableTableManager(_db, _db.paymentRecords);
   $$RemindersTableTableManager get reminders =>
       $$RemindersTableTableManager(_db, _db.reminders);
+  $$HouseholdActivityEventsTableTableManager get householdActivityEvents =>
+      $$HouseholdActivityEventsTableTableManager(
+        _db,
+        _db.householdActivityEvents,
+      );
+  $$PriceSearchCachesTableTableManager get priceSearchCaches =>
+      $$PriceSearchCachesTableTableManager(_db, _db.priceSearchCaches);
   $$AppSettingsTableTableManager get appSettings =>
       $$AppSettingsTableTableManager(_db, _db.appSettings);
 }

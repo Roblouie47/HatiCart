@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../core/widgets/app_page_layout.dart';
 import '../../../core/widgets/async_value_view.dart';
 import '../../../core/widgets/empty_state_card.dart';
 import '../../../core/widgets/gradient_header.dart';
 import '../../../core/widgets/section_heading.dart';
+import '../../auth/application/auth_providers.dart';
+import '../../onboarding/application/onboarding_flow_provider.dart';
+import '../../onboarding/presentation/widgets/onboarding_guide.dart';
 import '../application/group_providers.dart';
 import '../domain/group_models.dart';
 
@@ -25,9 +29,13 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
   final _nameController = TextEditingController();
   final _descriptionController = TextEditingController();
   late final List<TextEditingController> _newMemberControllers;
+  final Map<String, String> _memberRoles = {};
 
   bool _isSaving = false;
   bool _prefilled = false;
+  bool _createOnline = false;
+  bool _cloudModeLocked = false;
+  HouseholdPermissionSettings _settings = const HouseholdPermissionSettings();
 
   @override
   void initState() {
@@ -53,48 +61,71 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
         ? 'Edit household group'
         : 'Create household group';
 
-    return Scaffold(
-      appBar: AppBar(title: Text(title)),
-      body: widget.groupId == null
-          ? _buildBody(const [])
-          : AsyncValueView(
-              value: ref.watch(groupEditorProvider(widget.groupId!)),
-              data: (value) {
-                if (value == null) {
-                  return const AppPageLayout(
-                    topSafeArea: false,
-                    padding: EdgeInsets.fromLTRB(20, 12, 20, 32),
-                    children: [
-                      EmptyStateCard(
-                        icon: Icons.groups_outlined,
-                        title: 'Group not found',
-                        message:
-                            'This household may have been deleted or archived.',
-                      ),
-                    ],
-                  );
-                }
+    return OnboardingRouteFrame(
+      location: widget.isEditing ? '/groups/edit' : '/groups/create',
+      bottomPadding: 24,
+      child: Scaffold(
+        appBar: AppBar(title: Text(title)),
+        body: widget.groupId == null
+            ? _buildBody(null)
+            : AsyncValueView(
+                value: ref.watch(groupEditorProvider(widget.groupId!)),
+                data: (value) {
+                  if (value == null) {
+                    return const AppPageLayout(
+                      topSafeArea: false,
+                      padding: EdgeInsets.fromLTRB(20, 12, 20, 32),
+                      children: [
+                        EmptyStateCard(
+                          icon: Icons.groups_outlined,
+                          title: 'Group not found',
+                          message:
+                              'This household may have been deleted or archived.',
+                        ),
+                      ],
+                    );
+                  }
 
-                _prefill(value);
-                return _buildBody(value.members);
-              },
-            ),
+                  _prefill(value);
+                  return _buildBody(value);
+                },
+              ),
+      ),
     );
   }
 
-  Widget _buildBody(List<GroupMemberOption> existingMembers) {
+  Widget _buildBody(GroupEditorState? editorState) {
+    final authSession = ref.watch(authSessionProvider).asData?.value;
+    final canCreateOnline = authSession?.canUseOnlineSync == true;
+    final isSignedIn = authSession?.isAuthenticated == true;
+    final isEditing = widget.isEditing;
+    final canManageGroup = editorState?.canManageGroup ?? true;
+    final canManageMembers = editorState?.canManageMembers ?? true;
+    final canShowPermissionControls = !isEditing || editorState != null;
+
     return AppPageLayout(
       topSafeArea: false,
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
       header: GradientHeader(
-        title: widget.isEditing
+        title: isEditing
             ? 'Keep your household organized'
             : 'Create a shared household',
-        subtitle: widget.isEditing
-            ? 'Update the group name, description, and add more members without breaking existing expense history.'
-            : 'Set up a group for rent, groceries, utilities, trips, or any shared costs you need to track fairly.',
+        subtitle: isEditing
+            ? 'Update the household details, roles, and shared rules.'
+            : 'Set up a household for shared prices, lists, and expenses.',
       ),
       children: [
+        if (isEditing && !canManageGroup)
+          Card(
+            margin: const EdgeInsets.only(bottom: 16),
+            child: ListTile(
+              leading: const Icon(Icons.lock_outline),
+              title: const Text('Only admins can edit this household'),
+              subtitle: const Text(
+                'You can still view the members and current rules here.',
+              ),
+            ),
+          ),
         Form(
           key: _formKey,
           child: Column(
@@ -103,6 +134,23 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                 title: 'Group details',
                 subtitle: 'Start with a clear name and optional description.',
               ),
+              if (!isEditing && canCreateOnline) ...[
+                Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: SwitchListTile(
+                    value: _createOnline,
+                    onChanged: _cloudModeLocked
+                        ? null
+                        : (value) => setState(() => _createOnline = value),
+                    title: const Text('Create as shared online household'),
+                    subtitle: Text(
+                      isSignedIn
+                          ? 'Members join later with a secure QR invite.'
+                          : 'Sign in first if you want this household to sync online.',
+                    ),
+                  ),
+                ),
+              ],
               Card(
                 child: Padding(
                   padding: const EdgeInsets.all(20),
@@ -110,6 +158,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                     children: [
                       TextFormField(
                         controller: _nameController,
+                        readOnly: !canManageGroup,
                         decoration: const InputDecoration(
                           labelText: 'Group name',
                           hintText: 'Apartment 3B',
@@ -122,6 +171,7 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                       const SizedBox(height: 12),
                       TextFormField(
                         controller: _descriptionController,
+                        readOnly: !canManageGroup,
                         maxLines: 3,
                         decoration: const InputDecoration(
                           labelText: 'Description',
@@ -134,97 +184,196 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
                 ),
               ),
               const SizedBox(height: 24),
-              if (widget.isEditing) ...[
-                const SectionHeading(
-                  title: 'Current members',
-                  subtitle:
-                      'Existing members stay intact so historical expenses and balances remain accurate.',
+              if (isEditing && editorState != null) ...[
+                SectionHeading(
+                  title: 'Members',
+                  subtitle: canManageMembers
+                      ? 'Update roles or add members where supported.'
+                      : 'Current roles in this household.',
                 ),
                 Card(
                   child: Padding(
                     padding: const EdgeInsets.all(20),
-                    child: Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
+                    child: Column(
                       children: [
-                        for (final member in existingMembers)
-                          Chip(
-                            avatar: Icon(
-                              member.isCurrentUser
-                                  ? Icons.person
-                                  : Icons.person_outline,
-                              size: 16,
-                            ),
-                            label: Text(member.name),
+                        for (final member in editorState.members) ...[
+                          _MemberRoleRow(
+                            member: member,
+                            value: _memberRoles[member.id] ?? member.role,
+                            enabled: canManageMembers && !member.isOwner,
+                            onChanged: (value) {
+                              if (value == null) {
+                                return;
+                              }
+                              setState(() => _memberRoles[member.id] = value);
+                            },
                           ),
+                          if (member != editorState.members.last)
+                            const Divider(height: 20),
+                        ],
                       ],
                     ),
                   ),
                 ),
                 const SizedBox(height: 24),
               ],
-              SectionHeading(
-                title: widget.isEditing ? 'Add members' : 'Members',
-                subtitle: widget.isEditing
-                    ? 'Add any new people who should appear in future splits and balances.'
-                    : 'Add everyone who should appear in splits and balances.',
-                actionLabel: 'Add member',
-                onAction: () => setState(() {
-                  _newMemberControllers.add(TextEditingController());
-                }),
-              ),
-              for (
-                var index = 0;
-                index < _newMemberControllers.length;
-                index++
-              ) ...[
+              if (!_createOnline) ...[
+                SectionHeading(
+                  title: isEditing ? 'Add members' : 'Members',
+                  subtitle: isEditing
+                      ? 'Add anyone new who should appear in future shared records.'
+                      : 'Add everyone who should appear in splits and balances.',
+                  actionLabel: canManageMembers ? 'Add member' : null,
+                  onAction: canManageMembers
+                      ? () => setState(() {
+                          _newMemberControllers.add(TextEditingController());
+                        })
+                      : null,
+                ),
+                for (
+                  var index = 0;
+                  index < _newMemberControllers.length;
+                  index++
+                ) ...[
+                  Card(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: TextFormField(
+                        controller: _newMemberControllers[index],
+                        readOnly: !canManageMembers,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: InputDecoration(
+                          labelText: isEditing
+                              ? 'New member ${index + 1}'
+                              : index == 0
+                              ? 'Member ${index + 1} (recommended: You)'
+                              : 'Member ${index + 1}',
+                          suffixIcon:
+                              canManageMembers &&
+                                  _newMemberControllers.length > 1
+                              ? IconButton(
+                                  onPressed: () => setState(() {
+                                    final controller = _newMemberControllers
+                                        .removeAt(index);
+                                    controller.dispose();
+                                  }),
+                                  icon: const Icon(Icons.close),
+                                )
+                              : null,
+                        ),
+                        validator: (value) {
+                          if (isEditing &&
+                              (value == null || value.trim().isEmpty)) {
+                            return null;
+                          }
+                          return value == null || value.trim().isEmpty
+                              ? 'Member name is required'
+                              : null;
+                        },
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+              ],
+              if (_createOnline)
                 Card(
-                  margin: const EdgeInsets.only(bottom: 12),
+                  margin: const EdgeInsets.only(bottom: 24),
                   child: Padding(
                     padding: const EdgeInsets.all(18),
-                    child: TextFormField(
-                      controller: _newMemberControllers[index],
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(
-                        labelText: widget.isEditing
-                            ? 'New member ${index + 1}'
-                            : index == 0
-                            ? 'Member ${index + 1} (recommended: You)'
-                            : 'Member ${index + 1}',
-                        suffixIcon: _newMemberControllers.length > 1
-                            ? IconButton(
-                                onPressed: () => setState(() {
-                                  final controller = _newMemberControllers
-                                      .removeAt(index);
-                                  controller.dispose();
-                                }),
-                                icon: const Icon(Icons.close),
-                              )
-                            : null,
-                      ),
-                      validator: (value) {
-                        if (widget.isEditing &&
-                            (value == null || value.trim().isEmpty)) {
-                          return null;
-                        }
-                        return value == null || value.trim().isEmpty
-                            ? 'Member name is required'
-                            : null;
-                      },
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Padding(
+                          padding: EdgeInsets.only(top: 2),
+                          child: Icon(Icons.qr_code_2_outlined),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            isEditing
+                                ? 'New members join this online household with a secure QR invite.'
+                                : 'Save first, then invite members with a secure QR code.',
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
+              if (canShowPermissionControls) ...[
+                const SectionHeading(
+                  title: 'Shared rules',
+                  subtitle: 'Keep the permission model simple and clear.',
+                ),
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(8),
+                    child: Column(
+                      children: [
+                        SwitchListTile(
+                          value: _settings.membersCanEditSharedPrices,
+                          onChanged: canManageGroup
+                              ? (value) => setState(() {
+                                  _settings = _settings.copyWith(
+                                    membersCanEditSharedPrices: value,
+                                  );
+                                })
+                              : null,
+                          title: const Text('Members can edit shared prices'),
+                          subtitle: const Text(
+                            'When off, only admins can update existing shared prices.',
+                          ),
+                        ),
+                        SwitchListTile(
+                          value: _settings.membersCanEditSharedLists,
+                          onChanged: canManageGroup
+                              ? (value) => setState(() {
+                                  _settings = _settings.copyWith(
+                                    membersCanEditSharedLists: value,
+                                  );
+                                })
+                              : null,
+                          title: const Text('Members can edit shared lists'),
+                          subtitle: const Text(
+                            'Controls shared grocery list changes and list check-offs.',
+                          ),
+                        ),
+                        SwitchListTile(
+                          value: _settings.membersCanEditSharedExpenses,
+                          onChanged: canManageGroup
+                              ? (value) => setState(() {
+                                  _settings = _settings.copyWith(
+                                    membersCanEditSharedExpenses: value,
+                                  );
+                                })
+                              : null,
+                          title: const Text('Members can edit shared expenses'),
+                          subtitle: const Text(
+                            'Controls adding expenses, settlements, and recurring bill updates.',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
               ],
-              const SizedBox(height: 12),
-              FilledButton(
-                onPressed: _isSaving ? null : () => _save(existingMembers),
-                child: Text(
-                  _isSaving
-                      ? (widget.isEditing ? 'Saving...' : 'Creating...')
-                      : (widget.isEditing ? 'Save changes' : 'Create group'),
+              OnboardingTarget(
+                targetId: OnboardingStepIds.groupsCreateSave,
+                borderRadius: 20,
+                child: FilledButton(
+                  onPressed: _isSaving || !canManageGroup
+                      ? null
+                      : () => _save(editorState),
+                  child: Text(
+                    _isSaving
+                        ? (isEditing ? 'Saving...' : 'Creating...')
+                        : (isEditing ? 'Save changes' : 'Create group'),
+                  ),
                 ),
               ),
-              if (widget.isEditing) ...[
+              if (isEditing && canManageGroup) ...[
                 const SizedBox(height: 16),
                 TextButton.icon(
                   onPressed: _isSaving ? null : _confirmArchiveGroup,
@@ -246,29 +395,49 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
 
     _nameController.text = data.name;
     _descriptionController.text = data.description ?? '';
+    _createOnline = data.isCloud;
+    _cloudModeLocked = data.isCloud;
+    _settings = data.settings;
+    for (final member in data.members) {
+      _memberRoles[member.id] = member.role == 'owner' ? 'admin' : member.role;
+    }
     _prefilled = true;
   }
 
-  Future<void> _save(List<GroupMemberOption> existingMembers) async {
+  Future<void> _save(GroupEditorState? editorState) async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
 
-    final newMemberNames = _newMemberControllers
-        .map((controller) => controller.text.trim())
-        .where((name) => name.isNotEmpty)
-        .toList();
+    final newMemberNames = _createOnline && !widget.isEditing
+        ? const <String>[]
+        : _newMemberControllers
+              .map((controller) => controller.text.trim())
+              .where((name) => name.isNotEmpty)
+              .toList();
     final normalizedNames = newMemberNames
         .map((name) => name.toLowerCase())
         .toList();
     final hasDuplicates =
         normalizedNames.toSet().length != normalizedNames.length;
 
-    if (!widget.isEditing && newMemberNames.isEmpty) {
+    if (!_createOnline && !widget.isEditing && newMemberNames.isEmpty) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(const SnackBar(content: Text('Add at least one member.')));
       return;
+    }
+
+    if (_createOnline) {
+      final session = ref.read(authSessionProvider).asData?.value;
+      if (session == null || !session.isAuthenticated) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Sign in first to create an online household.'),
+          ),
+        );
+        return;
+      }
     }
 
     if (hasDuplicates) {
@@ -278,8 +447,8 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
       return;
     }
 
-    if (widget.isEditing) {
-      final existingNames = existingMembers
+    if (widget.isEditing && editorState != null) {
+      final existingNames = editorState.members
           .map((member) => member.name.toLowerCase())
           .toSet();
       final duplicate = newMemberNames.any(
@@ -295,13 +464,16 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
 
     setState(() => _isSaving = true);
     try {
+      String? groupId;
       if (widget.groupId == null) {
-        await ref
+        groupId = await ref
             .read(expenseRepositoryProvider)
             .createGroup(
               name: _nameController.text,
               description: _descriptionController.text,
               memberNames: newMemberNames,
+              createOnline: _createOnline,
+              settings: _settings,
             );
       } else {
         await ref
@@ -312,9 +484,62 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
               description: _descriptionController.text,
               newMemberNames: newMemberNames,
             );
+        await ref
+            .read(expenseRepositoryProvider)
+            .updateHouseholdSettings(
+              groupId: widget.groupId!,
+              settings: _settings,
+            );
+        if (editorState != null) {
+          for (final member in editorState.members) {
+            final nextRole = _memberRoles[member.id] ?? member.role;
+            final normalizedCurrent = member.role == 'owner'
+                ? 'admin'
+                : member.role;
+            if (nextRole == normalizedCurrent) {
+              continue;
+            }
+            await ref
+                .read(expenseRepositoryProvider)
+                .updateMemberRole(
+                  groupId: widget.groupId!,
+                  memberId: member.id,
+                  role: nextRole,
+                );
+          }
+        }
       }
 
-      if (mounted) {
+      if (!mounted) {
+        return;
+      }
+      final createdId = groupId;
+      ref.invalidate(groupSummariesProvider);
+      String? nextLocation;
+      if (!widget.isEditing) {
+        nextLocation = await ref
+            .read(onboardingFlowProvider.notifier)
+            .advanceForAction(
+              OnboardingActionIds.saveGroup,
+              createdGroupId: createdId,
+            );
+      }
+      if (!mounted) {
+        return;
+      }
+      if (nextLocation != null && !widget.isEditing) {
+        context.go(nextLocation);
+        return;
+      }
+      if (_createOnline && groupId != null) {
+        context.go(
+          '/groups?created=${Uri.encodeComponent(groupId)}&name=${Uri.encodeComponent(_nameController.text.trim())}&invite=1',
+        );
+      } else if (!widget.isEditing && createdId != null) {
+        context.go(
+          '/groups?created=${Uri.encodeComponent(createdId)}&name=${Uri.encodeComponent(_nameController.text.trim())}',
+        );
+      } else {
         Navigator.of(context).pop();
       }
     } catch (error) {
@@ -368,5 +593,62 @@ class _CreateGroupScreenState extends ConsumerState<CreateGroupScreen> {
         context,
       ).showSnackBar(const SnackBar(content: Text('Group deleted.')));
     }
+  }
+}
+
+class _MemberRoleRow extends StatelessWidget {
+  const _MemberRoleRow({
+    required this.member,
+    required this.value,
+    required this.enabled,
+    required this.onChanged,
+  });
+
+  final GroupMemberOption member;
+  final String value;
+  final bool enabled;
+  final ValueChanged<String?> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(member.name, style: Theme.of(context).textTheme.titleSmall),
+              const SizedBox(height: 4),
+              Text(
+                member.isOwner
+                    ? 'Owner'
+                    : member.isCurrentUser
+                    ? 'Current user'
+                    : 'Household member',
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 120,
+          child: member.isOwner
+              ? Align(
+                  alignment: Alignment.centerRight,
+                  child: Chip(label: Text(member.roleLabel)),
+                )
+              : DropdownButtonFormField<String>(
+                  initialValue: value,
+                  decoration: const InputDecoration(labelText: 'Role'),
+                  items: const [
+                    DropdownMenuItem(value: 'admin', child: Text('Admin')),
+                    DropdownMenuItem(value: 'member', child: Text('Member')),
+                  ],
+                  onChanged: enabled ? onChanged : null,
+                ),
+        ),
+      ],
+    );
   }
 }

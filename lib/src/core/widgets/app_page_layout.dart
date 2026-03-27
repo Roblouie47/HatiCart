@@ -20,12 +20,17 @@ class AppPageLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final resolvedPadding = padding.resolve(Directionality.of(context));
+    final viewInsets = MediaQuery.viewInsetsOf(context);
+
     return SafeArea(
       top: topSafeArea,
       bottom: bottomSafeArea,
       child: ListView(
         controller: controller,
-        padding: padding,
+        padding: resolvedPadding.copyWith(
+          bottom: resolvedPadding.bottom + viewInsets.bottom,
+        ),
         keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
         physics: const BouncingScrollPhysics(
           parent: AlwaysScrollableScrollPhysics(),

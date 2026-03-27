@@ -2,6 +2,7 @@ class GroceryEntryView {
   const GroceryEntryView({
     required this.id,
     required this.itemId,
+    this.catalogItemId,
     required this.itemName,
     required this.brand,
     required this.category,
@@ -12,10 +13,16 @@ class GroceryEntryView {
     required this.unit,
     required this.purchasedAt,
     required this.notes,
+    this.isCloud = false,
+    this.householdId,
+    this.householdName,
+    this.canEdit = true,
+    this.canDelete = true,
   });
 
   final String id;
   final String itemId;
+  final String? catalogItemId;
   final String itemName;
   final String? brand;
   final String? category;
@@ -26,6 +33,11 @@ class GroceryEntryView {
   final String? unit;
   final DateTime purchasedAt;
   final String? notes;
+  final bool isCloud;
+  final String? householdId;
+  final String? householdName;
+  final bool canEdit;
+  final bool canDelete;
 
   String get label =>
       brand == null || brand!.isEmpty ? itemName : '$itemName | $brand';
@@ -82,6 +94,7 @@ class PriceHistoryPoint {
 class PriceComparisonSummary {
   const PriceComparisonSummary({
     required this.itemId,
+    this.catalogItemId,
     required this.itemName,
     required this.brand,
     required this.category,
@@ -92,9 +105,13 @@ class PriceComparisonSummary {
     required this.averagePrice,
     required this.changeVsPrevious,
     required this.history,
+    this.isCloud = false,
+    this.householdId,
+    this.householdName,
   });
 
   final String itemId;
+  final String? catalogItemId;
   final String itemName;
   final String? brand;
   final String? category;
@@ -105,9 +122,14 @@ class PriceComparisonSummary {
   final double averagePrice;
   final double changeVsPrevious;
   final List<PriceHistoryPoint> history;
+  final bool isCloud;
+  final String? householdId;
+  final String? householdName;
 
   String get label =>
       brand == null || brand!.isEmpty ? itemName : '$itemName | $brand';
+  bool get hasIncrease => changeVsPrevious > 0.01;
+  bool get hasDecrease => changeVsPrevious < -0.01;
 }
 
 class GroceryListDraftItem {
@@ -116,6 +138,11 @@ class GroceryListDraftItem {
     required this.quantity,
     this.unit,
     this.preferredStoreId,
+    this.preferredStoreName,
+    this.itemName,
+    this.brand,
+    this.category,
+    this.plannedPrice,
     this.notes,
   });
 
@@ -123,6 +150,11 @@ class GroceryListDraftItem {
   final double quantity;
   final String? unit;
   final String? preferredStoreId;
+  final String? preferredStoreName;
+  final String? itemName;
+  final String? brand;
+  final String? category;
+  final double? plannedPrice;
   final String? notes;
 }
 
@@ -135,6 +167,11 @@ class GroceryListOverview {
     required this.itemCount,
     required this.estimatedTotal,
     required this.actualTotal,
+    this.isCloud = false,
+    this.householdId,
+    this.householdName,
+    this.canEdit = true,
+    this.canDelete = true,
   });
 
   final String id;
@@ -144,6 +181,11 @@ class GroceryListOverview {
   final int itemCount;
   final double estimatedTotal;
   final double actualTotal;
+  final bool isCloud;
+  final String? householdId;
+  final String? householdName;
+  final bool canEdit;
+  final bool canDelete;
 }
 
 class BasketEstimateLine {
@@ -168,6 +210,8 @@ class BasketEstimateLine {
   final double actualPrice;
   final bool isChecked;
   final String? notes;
+
+  bool get hasActualPrice => actualPrice > 0.009;
 }
 
 class BasketEstimate {
@@ -178,6 +222,8 @@ class BasketEstimate {
     required this.actualTotal,
     required this.variance,
     required this.lines,
+    this.isCloud = false,
+    this.householdName,
   });
 
   final String listId;
@@ -186,4 +232,52 @@ class BasketEstimate {
   final double actualTotal;
   final double variance;
   final List<BasketEstimateLine> lines;
+  final bool isCloud;
+  final String? householdName;
+
+  int get actualLineCount => lines.where((line) => line.hasActualPrice).length;
+  int get checkedLineCount => lines.where((line) => line.isChecked).length;
+  bool get hasActualTotals => actualTotal > 0.009 && actualLineCount > 0;
+}
+
+class StoreBasketEstimate {
+  const StoreBasketEstimate({
+    required this.storeId,
+    required this.storeName,
+    required this.estimatedTotal,
+    required this.coveredItems,
+    required this.totalItems,
+    required this.isBestValue,
+    this.gapFromBest,
+    this.missingItemLabels = const [],
+  });
+
+  final String storeId;
+  final String storeName;
+  final double estimatedTotal;
+  final int coveredItems;
+  final int totalItems;
+  final bool isBestValue;
+  final double? gapFromBest;
+  final List<String> missingItemLabels;
+
+  bool get hasFullCoverage => coveredItems == totalItems && totalItems > 0;
+  int get missingItems => totalItems - coveredItems;
+  bool get hasComparableGap => gapFromBest != null && gapFromBest! > 0.009;
+}
+
+class BasketStoreComparison {
+  const BasketStoreComparison({
+    required this.listId,
+    required this.listTitle,
+    required this.stores,
+    required this.bestStoreName,
+    required this.bestStoreTotal,
+  });
+
+  final String listId;
+  final String listTitle;
+  final List<StoreBasketEstimate> stores;
+  final String? bestStoreName;
+  final double? bestStoreTotal;
 }

@@ -110,6 +110,11 @@ class _GroceryScreenState extends ConsumerState<GroceryScreen> {
           maxColumns: 3,
           children: [
             _ActionPanel(
+              label: 'PH ranges',
+              icon: Icons.travel_explore_outlined,
+              onTap: () => context.push('/grocery/ph-search'),
+            ),
+            _ActionPanel(
               label: 'Compare stores',
               icon: Icons.compare_arrows_outlined,
               onTap: () => context.push('/grocery/compare'),
@@ -120,7 +125,7 @@ class _GroceryScreenState extends ConsumerState<GroceryScreen> {
               onTap: () => context.push('/grocery/list/new'),
             ),
             _ActionPanel(
-              label: 'Budget',
+              label: 'Basket compare',
               icon: Icons.calculate_outlined,
               onTap: () => context.push('/grocery/budget'),
             ),
@@ -257,7 +262,13 @@ class _GroceryScreenState extends ConsumerState<GroceryScreen> {
                       contentPadding: const EdgeInsets.all(16),
                       title: Text(item.label),
                       subtitle: Text(
-                        'Latest ${AppFormatters.currency(item.latestPrice)} at ${item.latestStoreName}\nCheapest ${AppFormatters.currency(item.cheapestPrice)} at ${item.cheapestStoreName}\nAverage ${AppFormatters.currency(item.averagePrice)}',
+                        [
+                          if (item.householdName?.trim().isNotEmpty == true)
+                            'Shared in ${item.householdName}',
+                          'Latest ${AppFormatters.currency(item.latestPrice)} at ${item.latestStoreName}',
+                          'Cheapest ${AppFormatters.currency(item.cheapestPrice)} at ${item.cheapestStoreName}',
+                          'Average ${AppFormatters.currency(item.averagePrice)}',
+                        ].join('\n'),
                       ),
                       trailing: Text(
                         item.changeVsPrevious == 0
@@ -299,53 +310,49 @@ class _GroceryScreenState extends ConsumerState<GroceryScreen> {
                       contentPadding: const EdgeInsets.all(16),
                       title: Text(entry.label),
                       subtitle: Text(
-                        '${entry.storeName} | ${entry.quantity.toStringAsFixed(entry.quantity % 1 == 0 ? 0 : 1)} ${entry.unit ?? ''}\n${AppFormatters.date(entry.purchasedAt)}',
+                        [
+                          '${entry.storeName} | ${entry.quantity.toStringAsFixed(entry.quantity % 1 == 0 ? 0 : 1)} ${entry.unit ?? ''}',
+                          if (entry.householdName?.trim().isNotEmpty == true)
+                            'Shared in ${entry.householdName}',
+                          AppFormatters.date(entry.purchasedAt),
+                        ].join('\n'),
                       ),
-                      trailing: PopupMenuButton<String>(
-                        onSelected: (value) {
-                          switch (value) {
-                            case 'edit':
-                              context.push('/grocery/entry/${entry.id}');
-                              break;
-                            case 'delete':
-                              _confirmDeleteEntry(context, entry);
-                              break;
-                          }
-                        },
-                        itemBuilder: (context) => const [
-                          PopupMenuItem<String>(
-                            value: 'edit',
-                            child: Text('Edit entry'),
-                          ),
-                          PopupMenuItem<String>(
-                            value: 'delete',
-                            child: Text('Delete entry'),
-                          ),
-                        ],
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                AppFormatters.currency(entry.price),
-                                style: Theme.of(context).textTheme.titleMedium,
+                      trailing: (entry.canEdit || entry.canDelete)
+                          ? PopupMenuButton<String>(
+                              onSelected: (value) {
+                                switch (value) {
+                                  case 'edit':
+                                    context.push('/grocery/entry/${entry.id}');
+                                    break;
+                                  case 'delete':
+                                    _confirmDeleteEntry(context, entry);
+                                    break;
+                                }
+                              },
+                              itemBuilder: (context) => [
+                                if (entry.canEdit)
+                                  const PopupMenuItem<String>(
+                                    value: 'edit',
+                                    child: Text('Edit entry'),
+                                  ),
+                                if (entry.canDelete)
+                                  const PopupMenuItem<String>(
+                                    value: 'delete',
+                                    child: Text('Delete entry'),
+                                  ),
+                              ],
+                              child: _PriceSummary(
+                                primary: AppFormatters.currency(entry.price),
+                                secondary: 'Manage',
                               ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Manage',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
+                            )
+                          : _PriceSummary(
+                              primary: AppFormatters.currency(entry.price),
+                              secondary:
+                                  entry.householdName?.trim().isNotEmpty == true
+                                  ? 'Shared view'
+                                  : 'Saved',
+                            ),
                     ),
                   ),
               ],
@@ -366,10 +373,12 @@ class _GroceryScreenState extends ConsumerState<GroceryScreen> {
                 .toList();
 
             if (filtered.isEmpty) {
-              return const EmptyStateCard(
+              return EmptyStateCard(
                 icon: Icons.playlist_add_check_outlined,
                 title: 'No lists yet',
                 message: 'Create a list to estimate your next trip.',
+                actionLabel: 'New list',
+                onAction: () => context.push('/grocery/list/new'),
               );
             }
 
@@ -382,7 +391,15 @@ class _GroceryScreenState extends ConsumerState<GroceryScreen> {
                       contentPadding: const EdgeInsets.all(16),
                       title: Text(list.title),
                       subtitle: Text(
-                        '${list.itemCount} items | ${list.plannedDate == null ? 'No date' : AppFormatters.date(list.plannedDate!)}',
+                        [
+                          '${list.itemCount} items',
+                          if (list.plannedDate != null)
+                            AppFormatters.date(list.plannedDate!)
+                          else
+                            'No date',
+                          if (list.householdName?.trim().isNotEmpty == true)
+                            'Shared in ${list.householdName}',
+                        ].join(' | '),
                       ),
                       trailing: PopupMenuButton<String>(
                         onSelected: (value) {
@@ -390,45 +407,37 @@ class _GroceryScreenState extends ConsumerState<GroceryScreen> {
                             case 'open':
                               context.push('/grocery/budget?listId=${list.id}');
                               break;
+                            case 'buy_again':
+                              _buyAgain(list);
+                              break;
                             case 'delete':
                               _confirmDeleteList(context, list);
                               break;
                           }
                         },
-                        itemBuilder: (context) => const [
-                          PopupMenuItem<String>(
+                        itemBuilder: (context) => [
+                          const PopupMenuItem<String>(
                             value: 'open',
                             child: Text('Open budget'),
                           ),
-                          PopupMenuItem<String>(
-                            value: 'delete',
-                            child: Text('Delete list'),
-                          ),
+                          if (list.canEdit)
+                            const PopupMenuItem<String>(
+                              value: 'buy_again',
+                              child: Text('Buy again'),
+                            ),
+                          if (list.canDelete)
+                            const PopupMenuItem<String>(
+                              value: 'delete',
+                              child: Text('Delete list'),
+                            ),
                         ],
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              Text(
-                                AppFormatters.currency(list.estimatedTotal),
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                list.actualTotal > 0
-                                    ? 'Actual ${AppFormatters.currency(list.actualTotal)}'
-                                    : 'Open budget',
-                                style: Theme.of(context).textTheme.bodySmall
-                                    ?.copyWith(
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.onSurfaceVariant,
-                                    ),
-                              ),
-                            ],
-                          ),
+                        child: _PriceSummary(
+                          primary: AppFormatters.currency(list.estimatedTotal),
+                          secondary: list.isCloud
+                              ? 'Shared list'
+                              : list.actualTotal > 0
+                              ? 'Actual ${AppFormatters.currency(list.actualTotal)}'
+                              : 'Open budget',
                         ),
                       ),
                       onTap: () =>
@@ -784,7 +793,7 @@ class _GroceryScreenState extends ConsumerState<GroceryScreen> {
           builder: (context) => AlertDialog(
             title: Text('Delete ${list.title}?'),
             content: const Text(
-              'This removes the grocery list and all its line items from local storage.',
+              'This removes the grocery list and all its line items.',
             ),
             actions: [
               TextButton(
@@ -805,12 +814,31 @@ class _GroceryScreenState extends ConsumerState<GroceryScreen> {
     }
 
     await ref.read(groceryRepositoryProvider).deleteGroceryList(list.id);
-    if (!mounted) {
+    if (!context.mounted) {
       return;
     }
     ScaffoldMessenger.of(
-      this.context,
+      context,
     ).showSnackBar(SnackBar(content: Text('${list.title} deleted.')));
+  }
+
+  Future<void> _buyAgain(GroceryListOverview list) async {
+    final newListId = await ref
+        .read(groceryRepositoryProvider)
+        .cloneGroceryList(list.id);
+    if (!mounted) {
+      return;
+    }
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('${list.title} copied for a new trip.'),
+        action: SnackBarAction(
+          label: 'Open',
+          onPressed: () => context.push('/grocery/budget?listId=$newListId'),
+        ),
+      ),
+    );
   }
 }
 
@@ -852,6 +880,34 @@ class _ActionPanel extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _PriceSummary extends StatelessWidget {
+  const _PriceSummary({required this.primary, required this.secondary});
+
+  final String primary;
+  final String secondary;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(primary, style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 2),
+          Text(
+            secondary,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
       ),
     );
   }

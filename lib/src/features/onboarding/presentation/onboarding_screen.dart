@@ -6,58 +6,53 @@ import '../../../core/constants/app_constants.dart';
 import '../../../core/widgets/app_page_layout.dart';
 import '../../../core/widgets/gradient_header.dart';
 import '../../../core/widgets/section_heading.dart';
-import '../../settings/application/settings_provider.dart';
+import '../application/onboarding_flow_provider.dart';
 
 class OnboardingScreen extends ConsumerWidget {
-  const OnboardingScreen({super.key});
+  const OnboardingScreen({super.key, this.isReplay = false});
+
+  final bool isReplay;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
+    final title = isReplay ? 'Replay the guide' : 'HatiCart';
+    final subtitle = isReplay
+        ? 'Take the quick tour again whenever you want a refresher.'
+        : 'Track grocery prices, plan better shopping runs, and split shared costs with less friction.';
 
     return Scaffold(
       body: AppPageLayout(
         padding: const EdgeInsets.fromLTRB(24, 24, 24, 36),
-        header: const GradientHeader(
-          title: 'HatiCart',
-          subtitle:
-              'Track grocery prices, plan better shopping runs, and split shared costs with less friction.',
-        ),
+        header: GradientHeader(title: title, subtitle: subtitle),
         children: [
           const SectionHeading(
-            title: 'What you can do',
-            subtitle:
-                'Everything in the MVP is local-first, lightweight, and designed for real shared living.',
+            title: 'Quick tour',
+            subtitle: 'A short walkthrough will point you to the main actions.',
           ),
           const _FeatureBullet(
-            title: 'Track prices across stores',
-            description:
-                'Capture real grocery prices and watch how essentials move over time.',
+            title: 'Add a grocery price',
+            description: 'Save one real item price to start comparisons.',
           ),
           const _FeatureBullet(
-            title: 'Plan before you leave home',
-            description:
-                'Build a list, estimate your basket, and compare likely totals.',
+            title: 'Build a grocery list',
+            description: 'Plan a basket before you head to the store.',
           ),
           const _FeatureBullet(
-            title: 'Split shared costs fairly',
-            description:
-                'Record who paid, who owes, and where your household balances stand.',
+            title: 'Track shared expenses',
+            description: 'Create a group, add expenses, and check balances.',
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           Card(
             child: Padding(
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(18),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    'Built for practical households',
-                    style: theme.textTheme.titleLarge,
-                  ),
+                  Text('What to expect', style: theme.textTheme.titleLarge),
                   const SizedBox(height: 8),
                   Text(
-                    'Use HatiCart for families, couples, roommates, dormmates, barkada trips, or even solo budgeting.',
+                    'You will start with a clean app. No demo entries, no fake totals, and no sample groups.',
                     style: theme.textTheme.bodyMedium?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                       height: 1.45,
@@ -74,17 +69,32 @@ class OnboardingScreen extends ConsumerWidget {
               color: theme.colorScheme.onSurfaceVariant,
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 20),
           FilledButton(
             onPressed: () async {
-              await ref
-                  .read(settingsControllerProvider)
-                  .update(onboardingCompleted: true);
+              final location = ref
+                  .read(onboardingFlowProvider.notifier)
+                  .start();
+              if (context.mounted) {
+                context.go(location);
+              }
+            },
+            child: const Text('Start using HatiCart'),
+          ),
+          const SizedBox(height: 8),
+          OutlinedButton(
+            onPressed: () => context.push('/auth?next=/dashboard'),
+            child: const Text('Sign in to sync'),
+          ),
+          const SizedBox(height: 8),
+          TextButton(
+            onPressed: () async {
+              await ref.read(onboardingFlowProvider.notifier).complete();
               if (context.mounted) {
                 context.go('/dashboard');
               }
             },
-            child: const Text('Start using HatiCart'),
+            child: Text(isReplay ? 'Back to app' : 'Skip for now'),
           ),
         ],
       ),

@@ -3,6 +3,7 @@ import 'package:drift/drift.dart';
 
 import '../../../core/database/app_database.dart';
 import '../../../core/utils/id_generator.dart';
+import '../../groups/domain/group_models.dart';
 import '../domain/grocery_models.dart';
 
 class GroceryRepository {
@@ -22,57 +23,42 @@ class GroceryRepository {
   }
 
   Stream<List<GroceryEntryView>> watchEntries() {
-    final query = _db.select(_db.groceryPriceEntries).join([
-      innerJoin(
-        _db.groceryItems,
-        _db.groceryItems.id.equalsExp(_db.groceryPriceEntries.itemId),
-      ),
-      innerJoin(
-        _db.stores,
-        _db.stores.id.equalsExp(_db.groceryPriceEntries.storeId),
-      ),
-    ])..orderBy([OrderingTerm.desc(_db.groceryPriceEntries.purchasedAt)]);
-
-    return query.watch().map(
-      (rows) => rows.map((row) {
-        final entry = row.readTable(_db.groceryPriceEntries);
-        final item = row.readTable(_db.groceryItems);
-        final store = row.readTable(_db.stores);
-        return GroceryEntryView(
-          id: entry.id,
-          itemId: item.id,
-          itemName: item.name,
-          brand: item.brand,
-          category: item.category,
-          storeId: store.id,
-          storeName: store.name,
-          price: entry.price,
-          quantity: entry.quantity,
-          unit: entry.unit ?? item.defaultUnit,
-          purchasedAt: entry.purchasedAt,
-          notes: entry.notes,
-        );
-      }).toList(),
-    );
+    return _db
+        .customSelect(
+          'SELECT 1 AS trigger',
+          readsFrom: {
+            _db.groceryPriceEntries,
+            _db.groceryItems,
+            _db.stores,
+            _db.householdGroups,
+            _db.groupMembers,
+          },
+        )
+        .watch()
+        .asyncMap((_) => _loadEntries());
   }
 
   Stream<List<PriceComparisonSummary>> watchComparisons() {
     return watchEntries().map((entries) {
-      final grouped = groupBy(entries, (entry) => entry.itemId);
-      return grouped.entries.map((group) {
-        final sortedByDate = [...group.value]
+      final grouped = groupBy(
+        entries,
+        (entry) => '${entry.householdId ?? 'personal'}|${entry.itemId}',
+      );
+      return grouped.values.map((group) {
+        final sortedByDate = [...group]
           ..sort((a, b) => b.purchasedAt.compareTo(a.purchasedAt));
-        final sortedByPrice = [...group.value]
+        final sortedByPrice = [...group]
           ..sort((a, b) => a.price.compareTo(b.price));
         final latest = sortedByDate.first;
         final previous = sortedByDate.length > 1 ? sortedByDate[1] : latest;
         final cheapest = sortedByPrice.first;
-        final average = group.value.map((entry) => entry.price).average;
-        final history = [...group.value]
+        final average = group.map((entry) => entry.price).average;
+        final history = [...group]
           ..sort((a, b) => a.purchasedAt.compareTo(b.purchasedAt));
 
         return PriceComparisonSummary(
-          itemId: latest.itemId,
+          itemId: '${latest.householdId ?? 'personal'}|${latest.itemId}',
+          catalogItemId: latest.catalogItemId,
           itemName: latest.itemName,
           brand: latest.brand,
           category: latest.category,
@@ -91,8 +77,19 @@ class GroceryRepository {
                 ),
               )
               .toList(),
+          isCloud: false,
+          householdId: latest.householdId,
+          householdName: latest.householdName,
         );
-      }).toList()..sort((a, b) => a.itemName.compareTo(b.itemName));
+      }).toList()..sort((a, b) {
+        final householdCompare = (a.householdName ?? '')
+            .toLowerCase()
+            .compareTo((b.householdName ?? '').toLowerCase());
+        if (householdCompare != 0) {
+          return householdCompare;
+        }
+        return a.label.toLowerCase().compareTo(b.label.toLowerCase());
+      });
     });
   }
 
@@ -106,6 +103,8 @@ class GroceryRepository {
             _db.groceryPriceEntries,
             _db.groceryItems,
             _db.stores,
+            _db.householdGroups,
+            _db.groupMembers,
           },
         )
         .watch()
@@ -122,10 +121,27 @@ class GroceryRepository {
             _db.groceryPriceEntries,
             _db.groceryItems,
             _db.stores,
+            _db.householdGroups,
           },
         )
         .watch()
         .asyncMap((_) => estimateBasket(listId));
+  }
+
+  Stream<BasketStoreComparison> watchBasketStoreComparison(String listId) {
+    return _db
+        .customSelect(
+          'SELECT 1 AS trigger',
+          readsFrom: {
+            _db.groceryLists,
+            _db.groceryListItems,
+            _db.groceryPriceEntries,
+            _db.groceryItems,
+            _db.stores,
+          },
+        )
+        .watch()
+        .asyncMap((_) => estimateBasketAcrossStores(listId));
   }
 
   Future<BasketEstimate> estimateBasket(String listId) async {
@@ -143,6 +159,13 @@ class GroceryRepository {
       ),
     ])..where(_db.groceryListItems.listId.equals(listId))).get();
 
+    final householdName = list.householdGroupId == null
+        ? null
+        : (await (_db.select(_db.householdGroups)
+                    ..where((tbl) => tbl.id.equals(list.householdGroupId!)))
+                  .getSingleOrNull())
+              ?.name;
+
     final lines = <BasketEstimateLine>[];
     var plannedTotal = 0.0;
     var actualTotal = 0.0;
@@ -155,6 +178,7 @@ class GroceryRepository {
       final latest = await _latestPriceForItem(
         item.id,
         preferredStoreId: listItem.preferredStoreId,
+        householdGroupId: list.householdGroupId,
       );
       final estimatedPrice =
           listItem.plannedPrice ??
@@ -191,42 +215,13 @@ class GroceryRepository {
       actualTotal: _round(actualTotal),
       variance: _round(actualTotal - plannedTotal),
       lines: lines,
+      householdName: householdName,
     );
   }
 
   Future<GroceryEntryView?> getEntryById(String id) async {
-    final row = await (_db.select(_db.groceryPriceEntries).join([
-      innerJoin(
-        _db.groceryItems,
-        _db.groceryItems.id.equalsExp(_db.groceryPriceEntries.itemId),
-      ),
-      innerJoin(
-        _db.stores,
-        _db.stores.id.equalsExp(_db.groceryPriceEntries.storeId),
-      ),
-    ])..where(_db.groceryPriceEntries.id.equals(id))).getSingleOrNull();
-
-    if (row == null) {
-      return null;
-    }
-
-    final entry = row.readTable(_db.groceryPriceEntries);
-    final item = row.readTable(_db.groceryItems);
-    final store = row.readTable(_db.stores);
-    return GroceryEntryView(
-      id: entry.id,
-      itemId: item.id,
-      itemName: item.name,
-      brand: item.brand,
-      category: item.category,
-      storeId: store.id,
-      storeName: store.name,
-      price: entry.price,
-      quantity: entry.quantity,
-      unit: entry.unit ?? item.defaultUnit,
-      purchasedAt: entry.purchasedAt,
-      notes: entry.notes,
-    );
+    final entries = await _loadEntries();
+    return entries.firstWhereOrNull((entry) => entry.id == id);
   }
 
   Future<void> saveCatalogItem({
@@ -297,6 +292,22 @@ class GroceryRepository {
     });
   }
 
+  Future<String> ensureCatalogItem({
+    required String name,
+    String? brand,
+    String? category,
+    double? defaultQuantity,
+    String? defaultUnit,
+  }) {
+    return _findOrCreateItem(
+      name: name,
+      brand: brand,
+      category: category,
+      defaultQuantity: defaultQuantity,
+      defaultUnit: defaultUnit,
+    );
+  }
+
   Future<void> saveStore({
     String? storeId,
     required String name,
@@ -349,8 +360,38 @@ class GroceryRepository {
     }
   }
 
-  Future<void> savePriceEntry({
+  Future<String> ensureStore({required String name, String? city}) async {
+    final resolvedName = name.trim();
+    final stores = await _db.select(_db.stores).get();
+    final existing = stores.firstWhereOrNull(
+      (store) => store.name.trim().toLowerCase() == resolvedName.toLowerCase(),
+    );
+    if (existing != null) {
+      if ((city ?? '').trim().isNotEmpty && existing.city != city?.trim()) {
+        await (_db.update(_db.stores)
+              ..where((tbl) => tbl.id.equals(existing.id)))
+            .write(StoresCompanion(city: Value(city?.trim())));
+      }
+      return existing.id;
+    }
+
+    final id = _ids.next();
+    await _db
+        .into(_db.stores)
+        .insert(
+          StoresCompanion.insert(
+            id: id,
+            name: resolvedName,
+            city: Value(_trimOrNull(city)),
+            createdAt: DateTime.now(),
+          ),
+        );
+    return id;
+  }
+
+  Future<String> savePriceEntry({
     String? entryId,
+    String? householdGroupId,
     required String itemName,
     String? brand,
     String? category,
@@ -361,6 +402,20 @@ class GroceryRepository {
     required DateTime purchasedAt,
     String? notes,
   }) async {
+    GroceryPriceEntry? existingEntry;
+    if (entryId != null) {
+      existingEntry = await (_db.select(
+        _db.groceryPriceEntries,
+      )..where((tbl) => tbl.id.equals(entryId))).getSingleOrNull();
+      if (existingEntry == null) {
+        throw StateError('Price entry not found.');
+      }
+      householdGroupId = existingEntry.householdGroupId;
+      if (householdGroupId != null) {
+        await _ensureCanEditSharedPrices(householdGroupId);
+      }
+    }
+
     final itemId = await _findOrCreateItem(
       name: itemName,
       brand: brand,
@@ -369,11 +424,13 @@ class GroceryRepository {
       defaultUnit: unit,
     );
     final storeId = await _findOrCreateStore(name: storeName);
+    final resolvedEntryId = entryId ?? _ids.next();
 
     final companion = GroceryPriceEntriesCompanion(
-      id: Value(entryId ?? _ids.next()),
+      id: Value(resolvedEntryId),
       itemId: Value(itemId),
       storeId: Value(storeId),
+      householdGroupId: Value(householdGroupId),
       price: Value(price),
       quantity: Value(quantity),
       unit: Value(_trimOrNull(unit)),
@@ -383,25 +440,53 @@ class GroceryRepository {
 
     if (entryId == null) {
       await _db.into(_db.groceryPriceEntries).insert(companion);
+      if (householdGroupId != null) {
+        await _recordActivity(
+          groupId: householdGroupId,
+          type: 'shared_price_added',
+          title: itemName,
+        );
+      }
     } else {
       await (_db.update(
         _db.groceryPriceEntries,
       )..where((tbl) => tbl.id.equals(entryId))).write(companion);
+      if (householdGroupId != null) {
+        await _recordActivity(
+          groupId: householdGroupId,
+          type: 'shared_price_updated',
+          title: itemName,
+        );
+      }
     }
+    return resolvedEntryId;
   }
 
   Future<void> deletePriceEntry(String entryId) async {
+    final entry = await (_db.select(
+      _db.groceryPriceEntries,
+    )..where((tbl) => tbl.id.equals(entryId))).getSingleOrNull();
+    if (entry == null) {
+      return;
+    }
+    if (entry.householdGroupId != null) {
+      await _ensureCanDeleteSharedPrices(entry.householdGroupId!);
+    }
     await (_db.delete(
       _db.groceryPriceEntries,
     )..where((tbl) => tbl.id.equals(entryId))).go();
   }
 
-  Future<void> saveGroceryList({
+  Future<String> saveGroceryList({
     required String title,
     DateTime? plannedDate,
     String? plannedStoreId,
+    String? householdGroupId,
     required List<GroceryListDraftItem> items,
   }) async {
+    if (householdGroupId != null) {
+      await _ensureCanEditSharedLists(householdGroupId);
+    }
     final listId = _ids.next();
 
     await _db.transaction(() async {
@@ -412,6 +497,7 @@ class GroceryRepository {
               id: listId,
               title: title.trim(),
               plannedStoreId: Value(plannedStoreId),
+              householdGroupId: Value(householdGroupId),
               plannedDate: Value(plannedDate),
               createdAt: DateTime.now(),
             ),
@@ -428,12 +514,21 @@ class GroceryRepository {
                 desiredQuantity: item.quantity,
                 unit: Value(item.unit),
                 preferredStoreId: Value(item.preferredStoreId),
-                plannedPrice: const Value(null),
+                plannedPrice: Value(item.plannedPrice),
                 notes: Value(_trimOrNull(item.notes)),
               ),
             );
       }
+
+      if (householdGroupId != null) {
+        await _recordActivity(
+          groupId: householdGroupId,
+          type: 'shared_list_created',
+          title: title.trim(),
+        );
+      }
     });
+    return listId;
   }
 
   Future<void> updateGroceryListLine({
@@ -441,6 +536,18 @@ class GroceryRepository {
     double? actualPrice,
     bool? isChecked,
   }) async {
+    final listItem = await (_db.select(
+      _db.groceryListItems,
+    )..where((tbl) => tbl.id.equals(listItemId))).getSingleOrNull();
+    if (listItem == null) {
+      throw StateError('Grocery list line not found.');
+    }
+    final list = await (_db.select(
+      _db.groceryLists,
+    )..where((tbl) => tbl.id.equals(listItem.listId))).getSingleOrNull();
+    if (list?.householdGroupId != null) {
+      await _ensureCanEditSharedLists(list!.householdGroupId!);
+    }
     await (_db.update(
       _db.groceryListItems,
     )..where((tbl) => tbl.id.equals(listItemId))).write(
@@ -452,6 +559,15 @@ class GroceryRepository {
   }
 
   Future<void> deleteGroceryList(String listId) async {
+    final list = await (_db.select(
+      _db.groceryLists,
+    )..where((tbl) => tbl.id.equals(listId))).getSingleOrNull();
+    if (list == null) {
+      return;
+    }
+    if (list.householdGroupId != null) {
+      await _ensureCanEditSharedLists(list.householdGroupId!);
+    }
     await _db.transaction(() async {
       await (_db.delete(
         _db.groceryListItems,
@@ -460,6 +576,205 @@ class GroceryRepository {
         _db.groceryLists,
       )..where((tbl) => tbl.id.equals(listId))).go();
     });
+  }
+
+  Future<String> cloneGroceryList(String sourceListId, {String? title}) async {
+    final source = await (_db.select(
+      _db.groceryLists,
+    )..where((tbl) => tbl.id.equals(sourceListId))).getSingle();
+    if (source.householdGroupId != null) {
+      await _ensureCanEditSharedLists(source.householdGroupId!);
+    }
+    final sourceItems = await (_db.select(
+      _db.groceryListItems,
+    )..where((tbl) => tbl.listId.equals(sourceListId))).get();
+    final newListId = _ids.next();
+    final now = DateTime.now();
+
+    await _db.transaction(() async {
+      await _db
+          .into(_db.groceryLists)
+          .insert(
+            GroceryListsCompanion.insert(
+              id: newListId,
+              title: title?.trim().isNotEmpty == true
+                  ? title!.trim()
+                  : '${source.title} again',
+              plannedStoreId: Value(source.plannedStoreId),
+              householdGroupId: Value(source.householdGroupId),
+              plannedDate: Value(now),
+              status: const Value('draft'),
+              createdAt: now,
+            ),
+          );
+
+      for (final item in sourceItems) {
+        await _db
+            .into(_db.groceryListItems)
+            .insert(
+              GroceryListItemsCompanion.insert(
+                id: _ids.next(),
+                listId: newListId,
+                itemId: item.itemId,
+                desiredQuantity: item.desiredQuantity,
+                unit: Value(item.unit),
+                preferredStoreId: Value(item.preferredStoreId),
+                plannedPrice: Value(item.plannedPrice),
+                actualPrice: const Value(null),
+                isChecked: const Value(false),
+                notes: Value(item.notes),
+              ),
+            );
+      }
+
+      if (source.householdGroupId != null) {
+        final clonedTitle = title?.trim().isNotEmpty == true
+            ? title!.trim()
+            : '${source.title} again';
+        await _recordActivity(
+          groupId: source.householdGroupId!,
+          type: 'shared_list_created',
+          title: clonedTitle,
+        );
+      }
+    });
+
+    return newListId;
+  }
+
+  Future<BasketStoreComparison> estimateBasketAcrossStores(
+    String listId,
+  ) async {
+    final list = await (_db.select(
+      _db.groceryLists,
+    )..where((tbl) => tbl.id.equals(listId))).getSingle();
+    final listItems = await (_db.select(
+      _db.groceryListItems,
+    )..where((tbl) => tbl.listId.equals(listId))).get();
+    final stores = await _db.select(_db.stores).get();
+    final allEntries =
+        await (_db.select(_db.groceryPriceEntries)..where((tbl) {
+              if (list.householdGroupId == null) {
+                return tbl.householdGroupId.isNull();
+              }
+              return tbl.householdGroupId.equals(list.householdGroupId!);
+            }))
+            .get();
+
+    if (listItems.isEmpty || stores.isEmpty) {
+      return BasketStoreComparison(
+        listId: list.id,
+        listTitle: list.title,
+        stores: const [],
+        bestStoreName: null,
+        bestStoreTotal: null,
+      );
+    }
+
+    final groceryItems =
+        await (_db.select(_db.groceryItems)..where(
+              (tbl) =>
+                  tbl.id.isIn(listItems.map((item) => item.itemId).toSet()),
+            ))
+            .get();
+    final itemById = {for (final item in groceryItems) item.id: item};
+    final estimates = <StoreBasketEstimate>[];
+    for (final store in stores) {
+      var total = 0.0;
+      var covered = 0;
+      final missingItemLabels = <String>[];
+
+      for (final item in listItems) {
+        final entriesForStore =
+            allEntries
+                .where(
+                  (entry) =>
+                      entry.itemId == item.itemId && entry.storeId == store.id,
+                )
+                .toList()
+              ..sort((a, b) => b.purchasedAt.compareTo(a.purchasedAt));
+        if (entriesForStore.isEmpty) {
+          final catalogItem = itemById[item.itemId];
+          missingItemLabels.add(
+            catalogItem?.brand == null || catalogItem?.brand?.isEmpty == true
+                ? (catalogItem?.name ?? 'Item')
+                : '${catalogItem!.name} | ${catalogItem.brand}',
+          );
+          continue;
+        }
+
+        final latest = entriesForStore.first;
+        covered += 1;
+        if (latest.quantity <= 0 || latest.unit != item.unit) {
+          total += latest.price;
+          continue;
+        }
+        total += (latest.price / latest.quantity) * item.desiredQuantity;
+      }
+
+      estimates.add(
+        StoreBasketEstimate(
+          storeId: store.id,
+          storeName: store.name,
+          estimatedTotal: _round(total),
+          coveredItems: covered,
+          totalItems: listItems.length,
+          isBestValue: false,
+          gapFromBest: null,
+          missingItemLabels: missingItemLabels,
+        ),
+      );
+    }
+
+    final fullCoverage = estimates
+        .where((estimate) => estimate.hasFullCoverage)
+        .toList();
+    final candidates = fullCoverage.isNotEmpty ? fullCoverage : [...estimates]
+      ..sort((a, b) => b.coveredItems.compareTo(a.coveredItems));
+    StoreBasketEstimate? best;
+    if (candidates.isNotEmpty) {
+      final bestCoverage = candidates.first.coveredItems;
+      final sameCoverage =
+          candidates.where((item) => item.coveredItems == bestCoverage).toList()
+            ..sort((a, b) => a.estimatedTotal.compareTo(b.estimatedTotal));
+      best = sameCoverage.first;
+    }
+
+    final finalized =
+        estimates
+            .map(
+              (estimate) => StoreBasketEstimate(
+                storeId: estimate.storeId,
+                storeName: estimate.storeName,
+                estimatedTotal: estimate.estimatedTotal,
+                coveredItems: estimate.coveredItems,
+                totalItems: estimate.totalItems,
+                isBestValue: best?.storeId == estimate.storeId,
+                gapFromBest: best == null
+                    ? null
+                    : estimate.storeId == best.storeId
+                    ? 0
+                    : estimate.coveredItems == best.coveredItems
+                    ? _round(estimate.estimatedTotal - best.estimatedTotal)
+                    : null,
+                missingItemLabels: estimate.missingItemLabels,
+              ),
+            )
+            .toList()
+          ..sort((a, b) {
+            if (a.coveredItems != b.coveredItems) {
+              return b.coveredItems.compareTo(a.coveredItems);
+            }
+            return a.estimatedTotal.compareTo(b.estimatedTotal);
+          });
+
+    return BasketStoreComparison(
+      listId: list.id,
+      listTitle: list.title,
+      stores: finalized,
+      bestStoreName: best?.storeName,
+      bestStoreTotal: best?.estimatedTotal,
+    );
   }
 
   Future<GroceryCatalogData> _loadCatalog() async {
@@ -492,11 +807,73 @@ class GroceryRepository {
     );
   }
 
+  Future<List<GroceryEntryView>> _loadEntries() async {
+    final rows = await (_db.select(_db.groceryPriceEntries).join(
+      [
+        innerJoin(
+          _db.groceryItems,
+          _db.groceryItems.id.equalsExp(_db.groceryPriceEntries.itemId),
+        ),
+        innerJoin(
+          _db.stores,
+          _db.stores.id.equalsExp(_db.groceryPriceEntries.storeId),
+        ),
+        leftOuterJoin(
+          _db.householdGroups,
+          _db.householdGroups.id.equalsExp(
+            _db.groceryPriceEntries.householdGroupId,
+          ),
+        ),
+      ],
+    )..orderBy([OrderingTerm.desc(_db.groceryPriceEntries.purchasedAt)])).get();
+
+    final currentMembers = await (_db.select(
+      _db.groupMembers,
+    )..where((tbl) => tbl.isCurrentUser.equals(true))).get();
+    final currentMemberByGroup = {
+      for (final member in currentMembers) member.groupId: member,
+    };
+
+    return rows.map((row) {
+      final entry = row.readTable(_db.groceryPriceEntries);
+      final item = row.readTable(_db.groceryItems);
+      final store = row.readTable(_db.stores);
+      final group = row.readTableOrNull(_db.householdGroups);
+      final access = _localAccess(group, currentMemberByGroup[group?.id]);
+      return GroceryEntryView(
+        id: entry.id,
+        itemId: item.id,
+        catalogItemId: item.id,
+        itemName: item.name,
+        brand: item.brand,
+        category: item.category,
+        storeId: store.id,
+        storeName: store.name,
+        price: entry.price,
+        quantity: entry.quantity,
+        unit: entry.unit ?? item.defaultUnit,
+        purchasedAt: entry.purchasedAt,
+        notes: entry.notes,
+        householdId: entry.householdGroupId,
+        householdName: group?.name,
+        canEdit: entry.householdGroupId == null || access.canEditSharedPrices,
+        canDelete: entry.householdGroupId == null || access.canManageGroup,
+      );
+    }).toList();
+  }
+
   Future<List<GroceryListOverview>> _loadGroceryLists() async {
     final lists = await (_db.select(
       _db.groceryLists,
     )..orderBy([(tbl) => OrderingTerm.desc(tbl.createdAt)])).get();
     final items = await _db.select(_db.groceryListItems).get();
+    final groups = await _db.select(_db.householdGroups).get();
+    final currentMembers = await (_db.select(
+      _db.groupMembers,
+    )..where((tbl) => tbl.isCurrentUser.equals(true))).get();
+    final currentMemberByGroup = {
+      for (final member in currentMembers) member.groupId: member,
+    };
     final estimates = await Future.wait(
       lists.map((list) => estimateBasket(list.id)),
     );
@@ -515,6 +892,26 @@ class GroceryRepository {
           actualTotal: estimates
               .firstWhere((estimate) => estimate.listId == list.id)
               .actualTotal,
+          householdId: list.householdGroupId,
+          householdName: groups
+              .firstWhereOrNull((group) => group.id == list.householdGroupId)
+              ?.name,
+          canEdit:
+              list.householdGroupId == null ||
+              _localAccess(
+                groups.firstWhereOrNull(
+                  (group) => group.id == list.householdGroupId,
+                ),
+                currentMemberByGroup[list.householdGroupId],
+              ).canEditSharedLists,
+          canDelete:
+              list.householdGroupId == null ||
+              _localAccess(
+                groups.firstWhereOrNull(
+                  (group) => group.id == list.householdGroupId,
+                ),
+                currentMemberByGroup[list.householdGroupId],
+              ).canEditSharedLists,
         ),
     ];
   }
@@ -590,10 +987,21 @@ class GroceryRepository {
   Future<_LatestPrice?> _latestPriceForItem(
     String itemId, {
     String? preferredStoreId,
+    String? householdGroupId,
   }) async {
     final entries =
         await (_db.select(_db.groceryPriceEntries)
-              ..where((tbl) => tbl.itemId.equals(itemId))
+              ..where((tbl) {
+                var expression = tbl.itemId.equals(itemId);
+                if (householdGroupId == null) {
+                  expression = expression & tbl.householdGroupId.isNull();
+                } else {
+                  expression =
+                      expression &
+                      tbl.householdGroupId.equals(householdGroupId);
+                }
+                return expression;
+              })
               ..orderBy([(tbl) => OrderingTerm.desc(tbl.purchasedAt)]))
             .get();
 
@@ -623,6 +1031,95 @@ class GroceryRepository {
     );
   }
 
+  GroupAccess _localAccess(HouseholdGroup? group, GroupMember? member) {
+    return GroupAccess(
+      role: _normalizeRole(member?.role, member?.isCurrentUser ?? true),
+      isCloud: false,
+      settings: HouseholdPermissionSettings(
+        membersCanEditSharedPrices: group?.membersCanEditSharedPrices ?? false,
+        membersCanEditSharedLists: group?.membersCanEditSharedLists ?? true,
+        membersCanEditSharedExpenses:
+            group?.membersCanEditSharedExpenses ?? true,
+      ),
+    );
+  }
+
+  Future<void> _ensureCanEditSharedPrices(String groupId) async {
+    final access = await _groupAccess(groupId);
+    if (!access.canEditSharedPrices) {
+      throw StateError('Price editing is disabled for members.');
+    }
+  }
+
+  Future<void> _ensureCanDeleteSharedPrices(String groupId) async {
+    final access = await _groupAccess(groupId);
+    if (!access.canManageGroup) {
+      throw StateError('Only admins can delete this shared price.');
+    }
+  }
+
+  Future<void> _ensureCanEditSharedLists(String groupId) async {
+    final access = await _groupAccess(groupId);
+    if (!access.canEditSharedLists) {
+      throw StateError('Only admins can edit this shared list right now.');
+    }
+  }
+
+  Future<GroupAccess> _groupAccess(String groupId) async {
+    final group = await (_db.select(
+      _db.householdGroups,
+    )..where((tbl) => tbl.id.equals(groupId))).getSingleOrNull();
+    final member =
+        await (_db.select(_db.groupMembers)..where(
+              (tbl) =>
+                  tbl.groupId.equals(groupId) & tbl.isCurrentUser.equals(true),
+            ))
+            .getSingleOrNull();
+    return _localAccess(group, member);
+  }
+
+  Future<void> _recordActivity({
+    required String groupId,
+    required String type,
+    String? title,
+  }) async {
+    await _db
+        .into(_db.householdActivityEvents)
+        .insert(
+          HouseholdActivityEventsCompanion.insert(
+            id: _ids.next(),
+            groupId: groupId,
+            type: type,
+            actorName: Value(await _currentActorName(groupId)),
+            occurredAt: DateTime.now(),
+            createdAt: DateTime.now(),
+            title: Value(
+              title?.trim().isNotEmpty == true ? title!.trim() : null,
+            ),
+          ),
+        );
+  }
+
+  Future<String> _currentActorName(String groupId) async {
+    final currentUser =
+        await (_db.select(_db.groupMembers)..where(
+              (tbl) =>
+                  tbl.groupId.equals(groupId) & tbl.isCurrentUser.equals(true),
+            ))
+            .getSingleOrNull();
+    if (currentUser != null) {
+      return currentUser.displayName;
+    }
+
+    final firstMember =
+        await (_db.select(_db.groupMembers)
+              ..where((tbl) => tbl.groupId.equals(groupId))
+              ..orderBy([(tbl) => OrderingTerm.asc(tbl.displayName)])
+              ..limit(1))
+            .getSingleOrNull();
+    return firstMember?.displayName ?? 'Someone';
+  }
+
   double _estimateLineTotal(
     _LatestPrice? latest, {
     required double desiredQuantity,
@@ -647,6 +1144,14 @@ class GroceryRepository {
     }
 
     return _round(latest.unitPrice * desiredQuantity);
+  }
+
+  String _normalizeRole(String? role, bool isCurrentUser) {
+    final normalized = role?.trim().toLowerCase();
+    if (normalized == 'admin' || normalized == 'member') {
+      return normalized!;
+    }
+    return isCurrentUser ? 'admin' : 'member';
   }
 
   String? _trimOrNull(String? value) {
